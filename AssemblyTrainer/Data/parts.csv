@@ -1,0 +1,6 @@
+---,PartId,DisplayName,MassKg,TrayOrder
+motor_housing,motor_housing,Motor Housing,2.00,1
+shaft,shaft,Shaft,0.50,2
+gasket,gasket,Gasket,0.02,3
+cover,cover,Cover,0.40,4
+bolt,bolt,Bolt,0.02,5
