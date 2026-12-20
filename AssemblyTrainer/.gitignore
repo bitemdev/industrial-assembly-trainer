@@ -1,0 +1,6 @@
+# Unreal Engine generated folders (root .gitignore only matches the repo-root Binaries/, so the project needs its own)
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
