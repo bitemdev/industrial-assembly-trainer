@@ -7,12 +7,7 @@ void UAssemblyProcedureSubsystem::Initialize(FSubsystemCollectionBase& Collectio
 {
 	Super::Initialize(Collection);
 	LoadProcedure();
-
-	if (const FProcedureStepRow* Step = GetCurrentStep())
-	{
-		UE_LOG(LogAssemblyTrainer, Log, TEXT("Step %d of %d: %s"),
-			Step->StepIndex, GetStepCount(), *Step->InstructionText.ToString());
-	}
+	LogCurrentStep();
 }
 
 const FProcedureStepRow* UAssemblyProcedureSubsystem::GetCurrentStep() const
@@ -37,8 +32,30 @@ EAssemblyPlacementResult UAssemblyProcedureSubsystem::SubmitPlacement(FName Part
 	if (Result != EAssemblyPlacementResult::Ok)
 	{
 		SessionErrors.Add({ StepIndex, Result, PartId, SocketId });
+		return Result;
+	}
+
+	// Ok implies an active step, so the index never runs past Steps.Num() and completion fires once.
+	++CurrentStepArrayIndex;
+	if (GetCurrentStep())
+	{
+		LogCurrentStep();
+	}
+	else
+	{
+		UE_LOG(LogAssemblyTrainer, Log, TEXT("Procedure complete."));
+		OnProcedureComplete.Broadcast();
 	}
 	return Result;
+}
+
+void UAssemblyProcedureSubsystem::LogCurrentStep() const
+{
+	if (const FProcedureStepRow* Step = GetCurrentStep())
+	{
+		UE_LOG(LogAssemblyTrainer, Log, TEXT("Step %d of %d: %s"),
+			Step->StepIndex, GetStepCount(), *Step->InstructionText.ToString());
+	}
 }
 
 void UAssemblyProcedureSubsystem::LoadProcedure()
