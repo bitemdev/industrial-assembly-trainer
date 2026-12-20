@@ -1,0 +1,9 @@
+---,StepIndex,PartId,TargetSocketId,MaxSeconds,InstructionText
+step_01,1,motor_housing,socket_housing,60,Place the motor housing on the station.
+step_02,2,shaft,socket_shaft,60,Insert the shaft into the housing.
+step_03,3,gasket,socket_gasket,45,Lay the gasket on the housing.
+step_04,4,cover,socket_cover,60,Fit the cover over the gasket.
+step_05,5,bolt,socket_bolt_01,30,Insert the first bolt.
+step_06,6,bolt,socket_bolt_02,30,Insert the second bolt.
+step_07,7,bolt,socket_bolt_03,30,Insert the third bolt.
+step_08,8,bolt,socket_bolt_04,30,Insert the fourth bolt.
