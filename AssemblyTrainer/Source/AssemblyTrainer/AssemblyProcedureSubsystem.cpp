@@ -20,9 +20,31 @@ const FProcedureStepRow* UAssemblyProcedureSubsystem::GetCurrentStep() const
 	return Steps.IsValidIndex(CurrentStepArrayIndex) ? &Steps[CurrentStepArrayIndex] : nullptr;
 }
 
+EAssemblyPlacementResult UAssemblyProcedureSubsystem::EvaluatePlacement(FName PartId, FName SocketId) const
+{
+	return AssemblyValidation::ValidatePlacement(Steps, CurrentStepArrayIndex, PartId, SocketId);
+}
+
+EAssemblyPlacementResult UAssemblyProcedureSubsystem::SubmitPlacement(FName PartId, FName SocketId)
+{
+	const EAssemblyPlacementResult Result = EvaluatePlacement(PartId, SocketId);
+	const FProcedureStepRow* Step = GetCurrentStep();
+	const int32 StepIndex = Step ? Step->StepIndex : 0;
+
+	UE_LOG(LogAssemblyTrainer, Log, TEXT("Step %d: %s in %s -> %s"),
+		StepIndex, *PartId.ToString(), *SocketId.ToString(), *UEnum::GetValueAsString(Result));
+
+	if (Result != EAssemblyPlacementResult::Ok)
+	{
+		SessionErrors.Add({ StepIndex, Result, PartId, SocketId });
+	}
+	return Result;
+}
+
 void UAssemblyProcedureSubsystem::LoadProcedure()
 {
 	Steps.Reset();
+	SessionErrors.Reset();
 	CurrentStepArrayIndex = 0;
 
 	const UDataTable* Table = ProcedureTable.LoadSynchronous();

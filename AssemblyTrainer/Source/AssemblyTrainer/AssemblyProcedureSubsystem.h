@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "AssemblyValidation.h"
 #include "ProcedureStepRow.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "AssemblyProcedureSubsystem.generated.h"
@@ -18,6 +19,14 @@ public:
 	const FProcedureStepRow* GetCurrentStep() const;
 	int32 GetStepCount() const { return Steps.Num(); }
 
+	/** Judges a placement against the current step without recording anything. */
+	EAssemblyPlacementResult EvaluatePlacement(FName PartId, FName SocketId) const;
+
+	/** Judges a placement attempt, logs it and records it in the session errors if rejected. */
+	EAssemblyPlacementResult SubmitPlacement(FName PartId, FName SocketId);
+
+	const TArray<FAssemblyPlacementError>& GetSessionErrors() const { return SessionErrors; }
+
 private:
 	void LoadProcedure();
 
@@ -29,4 +38,7 @@ private:
 	TArray<FProcedureStepRow> Steps;
 
 	int32 CurrentStepArrayIndex = 0;
+
+	UPROPERTY()
+	TArray<FAssemblyPlacementError> SessionErrors;
 };
