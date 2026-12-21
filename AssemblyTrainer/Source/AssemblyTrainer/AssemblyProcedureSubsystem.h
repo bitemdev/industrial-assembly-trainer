@@ -28,6 +28,22 @@ public:
 	EAssemblyPlacementResult SubmitPlacement(FName PartId, FName SocketId);
 
 	const TArray<FAssemblyPlacementError>& GetSessionErrors() const { return SessionErrors; }
+	const TArray<FProcedureStepRow>& GetSteps() const { return Steps; }
+
+	/** Clears progress, errors and timing and stops the clock. */
+	void ResetSession();
+
+	/** ResetSession, then starts the clock. False if no procedure is loaded. */
+	bool StartSession();
+
+	bool IsSessionRunning() const { return bSessionRunning; }
+
+	/** Seconds since StartSession while running, the frozen total once complete, 0 before. */
+	double GetSessionSeconds() const;
+	FDateTime GetSessionStartUtc() const { return SessionStartUtc; }
+
+	/** Seconds spent on each completed step, in step order. */
+	const TArray<float>& GetStepSeconds() const { return StepSeconds; }
 
 	/** Fires once, when the placement of the last step is accepted. */
 	UPROPERTY(BlueprintAssignable, Category = "Procedure")
@@ -48,4 +64,12 @@ private:
 
 	UPROPERTY()
 	TArray<FAssemblyPlacementError> SessionErrors;
+
+	// Monotonic clock (FPlatformTime), so the timing does not depend on frame rate or Tick.
+	bool bSessionRunning = false;
+	double SessionStartSeconds = 0.0;
+	double StepStartSeconds = 0.0;
+	double SessionTotalSeconds = 0.0;
+	FDateTime SessionStartUtc;
+	TArray<float> StepSeconds;
 };

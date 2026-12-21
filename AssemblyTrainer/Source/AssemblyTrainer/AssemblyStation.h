@@ -19,6 +19,9 @@ public:
 	/** Submits the part to the procedure if it rests in a socket. False if it is outside every socket. */
 	bool TryPlacePart(AAssemblyPart& Part);
 
+	/** Treats every part already resting in a socket as a placement attempt. */
+	void PlaceOverlappingParts();
+
 protected:
 	virtual void BeginPlay() override;
 

@@ -31,8 +31,15 @@ EAssemblyPlacementResult UAssemblyProcedureSubsystem::SubmitPlacement(FName Part
 
 	if (Result != EAssemblyPlacementResult::Ok)
 	{
-		SessionErrors.Add({ StepIndex, Result, PartId, SocketId });
+		SessionErrors.Add({ StepIndex, Result, PartId, SocketId, FDateTime::UtcNow() });
 		return Result;
+	}
+
+	const double Now = FPlatformTime::Seconds();
+	if (bSessionRunning)
+	{
+		StepSeconds.Add(static_cast<float>(Now - StepStartSeconds));
+		StepStartSeconds = Now;
 	}
 
 	// Ok implies an active step, so the index never runs past Steps.Num() and completion fires once.
@@ -43,10 +50,45 @@ EAssemblyPlacementResult UAssemblyProcedureSubsystem::SubmitPlacement(FName Part
 	}
 	else
 	{
+		if (bSessionRunning)
+		{
+			SessionTotalSeconds = Now - SessionStartSeconds;
+			bSessionRunning = false;
+		}
 		UE_LOG(LogAssemblyTrainer, Log, TEXT("Procedure complete."));
 		OnProcedureComplete.Broadcast();
 	}
 	return Result;
+}
+
+void UAssemblyProcedureSubsystem::ResetSession()
+{
+	CurrentStepArrayIndex = 0;
+	SessionErrors.Reset();
+	StepSeconds.Reset();
+	bSessionRunning = false;
+	SessionTotalSeconds = 0.0;
+}
+
+bool UAssemblyProcedureSubsystem::StartSession()
+{
+	ResetSession();
+	if (Steps.IsEmpty())
+	{
+		UE_LOG(LogAssemblyTrainer, Error, TEXT("Cannot start a session: no procedure loaded."));
+		return false;
+	}
+
+	SessionStartUtc = FDateTime::UtcNow();
+	SessionStartSeconds = StepStartSeconds = FPlatformTime::Seconds();
+	bSessionRunning = true;
+	LogCurrentStep();
+	return true;
+}
+
+double UAssemblyProcedureSubsystem::GetSessionSeconds() const
+{
+	return bSessionRunning ? FPlatformTime::Seconds() - SessionStartSeconds : SessionTotalSeconds;
 }
 
 void UAssemblyProcedureSubsystem::LogCurrentStep() const

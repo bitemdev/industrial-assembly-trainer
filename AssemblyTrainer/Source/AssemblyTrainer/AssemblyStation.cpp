@@ -34,7 +34,11 @@ void AAssemblyStation::AddDefaultSocket(FName SocketId, const FVector& Location)
 void AAssemblyStation::BeginPlay()
 {
 	Super::BeginPlay();
+	PlaceOverlappingParts();
+}
 
+void AAssemblyStation::PlaceOverlappingParts()
+{
 	// A part that starts inside a socket counts as a placement attempt.
 	for (TActorIterator<AAssemblyPart> It(GetWorld()); It; ++It)
 	{
@@ -45,7 +49,8 @@ void AAssemblyStation::BeginPlay()
 bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
 {
 	UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
-	if (!Procedure || !Procedure->GetCurrentStep() || Part.GetState() == EAssemblyPartState::Placed)
+	if (!Procedure || !Procedure->IsSessionRunning() || !Procedure->GetCurrentStep()
+		|| Part.GetState() == EAssemblyPartState::Placed)
 	{
 		return false;
 	}

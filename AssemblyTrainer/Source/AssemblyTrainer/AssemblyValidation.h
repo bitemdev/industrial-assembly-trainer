@@ -32,6 +32,9 @@ struct FAssemblyPlacementError
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Procedure")
 	FName SocketId;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Procedure")
+	FDateTime Timestamp;
 };
 
 namespace AssemblyValidation
