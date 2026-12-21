@@ -1,0 +1,30 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/HUD.h"
+#include "AssemblyHUD.generated.h"
+
+/** Canvas HUD: start screen, step prompt with timer and error counter, error flash, results screen. */
+UCLASS()
+class ASSEMBLYTRAINER_API AAssemblyHUD : public AHUD
+{
+	GENERATED_BODY()
+
+public:
+	virtual void DrawHUD() override;
+
+private:
+	void UpdateErrorFlash(const class UAssemblyProcedureSubsystem& Procedure);
+	void DrawStartScreen();
+	void DrawRunning(const UAssemblyProcedureSubsystem& Procedure);
+	void DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score);
+
+	void DrawCentered(const FString& Text, float Y, const FLinearColor& Color, float Scale = 1.f);
+	void DrawDim(float Alpha);
+
+	UPROPERTY(EditDefaultsOnly, Category = "Feedback", meta = (Units = "s"))
+	float ErrorFlashSeconds = 0.5f;
+
+	int32 LastErrorCount = INDEX_NONE;
+	float ErrorFlashStartTime = -1000.f;
+};

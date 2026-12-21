@@ -1,5 +1,6 @@
 #include "AssemblyGameMode.h"
 
+#include "AssemblyHUD.h"
 #include "AssemblyPlayerController.h"
 #include "AssemblyProcedureSubsystem.h"
 #include "AssemblyStation.h"
@@ -10,6 +11,7 @@
 AAssemblyGameMode::AAssemblyGameMode()
 {
 	PlayerControllerClass = AAssemblyPlayerController::StaticClass();
+	HUDClass = AAssemblyHUD::StaticClass();
 }
 
 void AAssemblyGameMode::BeginPlay()
