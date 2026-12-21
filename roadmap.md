@@ -1,149 +1,140 @@
-# Roadmap: Industrial Assembly Trainer (UE5, desktop core, VR optional)
+# Roadmap: Industrial Assembly Trainer (UE5)
 
-No es oneshot seguro: el repo solo tiene README vacío. Faltan el proyecto UE5, los assets (binarios) y varios pasos que solo se hacen en el Editor.
+No es oneshot: Data Tables, materiales, FBX, mapa y GameMode requieren el Editor.
+Motor: Unreal Engine 5, última versión estable instalada (no LTS).
+Lógica en C++. Procedimiento en Data Table importada desde CSV.
+Unidades: UE usa cm (1 uu = 1 cm). Medidas en m abajo, convertir ×100 en UE.
+El agente, si no tiene UE instalado, no compila ni prueba: compilas tú (Ctrl+Alt+F11, Live Coding) tras cada paso C++.
 
-Convenciones: Unreal 5.x (la última estable en el Launcher). Lógica en C++; procedimientos en Data Tables importadas desde CSV. Unidades: metros en Blender, 1 uu = 1 cm en Unreal (el FBX se importa en cm).
+## Decisiones (tomadas)
+- Componentes: Housing, Shaft, Gasket, Cover, Bolt×4 (5 tipos, 8 piezas).
+- Masas (solo HUD, ficticias): Housing 2.5 kg, Shaft 0.4 kg, Gasket 0.02 kg, Cover 0.8 kg, Bolt 0.01 kg.
+- Tray en HUD 2D (menos riesgo sin Editor). Colocar = clic en el ghost del paso activo.
+- Sin física ni tolerancia: posición correcta = slot correcto.
+- Score = max(0, 100 − 5 × errores).
+- VR va al final y es opcional.
 
-Cada paso indica: Agente (archivos), Editor (solo Editor), Modelo.
+## Procedimiento (cm, origen = centro de bounding box, Z arriba, mesa en Z=0)
+| Paso | Componente | Centro del slot (cm) | Dimensiones (m) |
+|---|---|---|---|
+| 1 | Housing | (0, 0, 6) | 0.30 × 0.20 × 0.12 |
+| 2 | Gasket | (0, 0, 12.5) | 0.28 × 0.18 × 0.01 |
+| 3 | Shaft | (0, 0, 8) | cilindro Ø0.02 × 0.16 |
+| 4 | Cover | (0, 0, 14) | 0.30 × 0.20 × 0.02 |
+| 5 | Bolt | (12, 7, 16.5) | cilindro Ø0.012 × 0.03 |
+| 6 | Bolt | (−12, 7, 16.5) | igual |
+| 7 | Bolt | (−12, −7, 16.5) | igual |
+| 8 | Bolt | (12, −7, 16.5) | igual |
 
----
+Reglas de error (solo al escoger pieza y al colocar):
+- Pick pieza = paso activo → en mano.
+- Pick pieza de paso posterior → WrongOrder.
+- Pick cualquier otra pieza → WrongPart.
+- Con pieza en mano, clic en ghost activo → éxito, avanza.
+- Con pieza en mano, clic en otro punto del workbench → WrongPosition (la pieza sigue en mano).
+- Pieza y ghost sin colisión salvo el ghost activo (caja Visibility = bounds + 1 cm).
 
-## Paso 0. Modelos Blender (tú)
+## Datos (CSV → Data Table)
+DT_Components (Name = ComponentId; row struct FTableRowBase):
+| Name | DisplayName | MeshPath | MeshScale | MassKg | TrayCount |
+|---|---|---|---|---|---|
+| Housing | Housing | /Engine/BasicShapes/Cube.Cube | (X=0.3,Y=0.2,Z=0.12) | 2.5 | 1 |
+| Gasket | Gasket | /Engine/BasicShapes/Cube.Cube | (X=0.28,Y=0.18,Z=0.01) | 0.02 | 1 |
+| Shaft | Shaft | /Engine/BasicShapes/Cylinder.Cylinder | (X=0.02,Y=0.02,Z=0.16) | 0.4 | 1 |
+| Cover | Cover | /Engine/BasicShapes/Cube.Cube | (X=0.3,Y=0.2,Z=0.02) | 0.8 | 1 |
+| Bolt | Bolt | /Engine/BasicShapes/Cylinder.Cylinder | (X=0.012,Y=0.012,Z=0.03) | 0.01 | 4 |
 
-Hasta que lleguen, usa primitivas con estas medidas (metros, Z arriba, origen en la base central salvo indicado):
+DT_Procedure_MotorHousing (Name = Step1…Step8; row struct FTableRowBase):
+Columns: StepIndex, ComponentId, SlotLocation (FVector, cm), PromptText.
+Filas: Step1 Housing (0,0,6); Step2 Gasket (0,0,12.5); Step3 Shaft (0,0,8); Step4 Cover (0,0,14); Step5 Bolt (12,7,16.5); Step6 Bolt (−12,7,16.5); Step7 Bolt (−12,−7,16.5); Step8 Bolt (12,−7,16.5). PromptText: frase corta por paso.
 
-| Pieza | Malla | Medidas (m) | Masa (kg) | Origen |
-|---|---|---|---|---|
-| Carcasa (motor_housing) | Caja | 0.20 x 0.15 x 0.10 | 2.00 | Base central |
-| Eje (shaft) | Cilindro | Ø 0.02 x 0.12 | 0.50 | Base central |
-| Tapa (cover) | Caja | 0.14 x 0.14 x 0.01 | 0.40 | Centro inferior |
-| Junta (gasket) | Caja | 0.14 x 0.14 x 0.002 | 0.02 | Centro inferior |
-| Perno x4 (bolt_01..04) | Cilindro | Ø 0.006 x 0.02 | 0.02 | Base central |
+Cambiar a FBX después: solo editar MeshPath y MeshScale (1,1,1) en DT_Components. Sin código.
 
-Blender paso a paso (cuando modeles):
-1. Scene > Units: Metric, Unit Scale 1.0, Length Meters.
-2. Modela a escala real, una pieza por archivo.
-3. Origen: Object > Set Origin > Origin to 3D cursor, con el cursor en la base central (Shift+S).
-4. Aplica escalas: Ctrl+A > All Transforms.
-5. File > Export > FBX (.fbx): Scale 1.00, Apply Scalings: FBX Units Scale, Forward -Y, Up Z, Apply Transform activado, Mesh only, sin cámaras ni luces.
-6. Nombra los archivos igual que la columna "Pieza" en minúsculas (motor_housing.fbx, bolt_01.fbx...).
-7. Carpeta: Content/Import/ (fuera del repo de código hasta que se importen).
+## Blender (tú): FBX por objeto
+General: Blender 4.x. Scene Properties > Units: Metric, Unit Scale 1.0 (sin atajo). 1 unidad = 1 m.
+Origen = centro del bounding box. Cubo y cilindro por defecto ya lo cumplen. No muevas vértices.
+Atajos: Shift+A añadir · N panel (Item > Dimensions) · F9 ajustar última operación · F2 renombrar · Ctrl+A aplicar · Ctrl+N archivo nuevo.
 
-Agente: ninguno. Editor: ninguno. Modelo: no aplica.
-TEST NOW: abre un FBX en Blender y confirma que mide 0.20 m (Dimensions) y que el origen está en la base.
+1. Ctrl+N, borra la escena si hay algo.
+2. Shift+A > Mesh > Cube (o Cylinder).
+   - Cubo: N > Item > Dimensions X/Y/Z en metros (ver tabla).
+   - Cilindro: F9 tras crearlo → Radius = Ø/2, Depth = altura (Shaft r 0.01 h 0.16; Bolt r 0.006 h 0.03). Vértices: 16 para Shaft y Bolt.
+3. Ctrl+A > All Transforms.
+4. F2 → nombre: Housing, Gasket, Shaft, Cover, Bolt.
+5. File > Export > FBX (.fbx). Include: Selected Objects ✓. Transform: Scale 1.00, Apply Scalings: FBX All, Forward −Z, Up Y. Geometry: Apply Modifiers ✓, Apply Unit ✓.
+6. Guardar como Art/FBX/SM_<Nombre>.fbx: SM_Housing, SM_Gasket, SM_Shaft, SM_Cover, SM_Bolt (Bolt se usa 4 veces).
+7. Opcional: agujeros con Boolean. No obligatorio.
 
----
+## Pasos
 
-## Paso 1. Crear proyecto UE5
+### P0 · Setup (tú, Editor)
+- Editor: New Project → Games → Blank → C++ → sin Starter Content. Nombre: AssemblyTrainer.
+- Editor: Edit > Plugins: Enhanced Input activo. Project Settings > Input: Default Player Input Class = EnhancedPlayerInput; Default Input Component = EnhancedInputComponent.
+- Modelo: ninguno (manual).
+- TEST NOW: Play arranca sin errores en Output Log.
 
-Editor: File > New Project > Games > Blank, C++, Desktop, Starting Content off. Nombre AssemblyTrainer, dentro del repo. Compila el módulo.
-Agente: .gitignore para UE (Binaries, Intermediate, Saved, DerivedDataCache) si falta.
-Modelo: Haiku 5.5, reasoning low.
-TEST NOW: el proyecto abre sin errores y compila el módulo C++ vacío.
+### P1 · Tipos y datos
+- Agente: Build.cs (Json, JsonUtilities, EnhancedInput). FComponentRow (ComponentId FName, DisplayName FText, MeshPath TSoftObjectPtr<UStaticMesh>, MeshScale FVector, MassKg float, TrayCount int32) y FStepRow (StepIndex int32, ComponentId FName, SlotLocation FVector, PromptText FText), ambos FTableRowBase. Data/DT_Components.csv y Data/DT_Procedure_MotorHousing.csv con las tablas de arriba.
+- Editor: Content/Data: crear DataTable por cada struct; abrir y Import (CSV) con cada CSV.
+- Modelo: Haiku 5.5 · medium.
+- TEST NOW: DT_Components = 5 filas, DT_Procedure = 8 filas, sin warnings de importación.
 
-## Paso 2. Enhanced Input y mapeo de escritorio
+### P2 · Lógica pura (sin actores)
+- Agente: FProcedureRunner (C++ puro): paso activo, pieza en mano, contadores por paso y tipo, lista de errores con tiempo, reglas de error de arriba. Sin dependencias de UE salvo FPlatformTime.
+- Editor: compilar.
+- Modelo: Opus 5.5 · high (las reglas son el núcleo).
+- TEST NOW: compila sin errores ni warnings.
 
-Agente: clase de controlador de jugador en C++ con un método por acción (Interact, Cancel, Restart). Sin lógica de juego.
-Editor: crea IA_Interact (bool), IA_Cancel (bool), IA_Restart (bool) y IMC_Desktop con ratón (click izquierdo), E, Esc, R. Asigna el IMC en el controlador.
-Modelo: Sonnet 5.5, reasoning medium.
-TEST NOW: en Play, pulsa E, Esc y R y ve los logs de cada acción.
+### P3 · Escena y ghost (material en Editor primero)
+- Editor: /Game/Materials/M_Ghost: Blend Mode Translucent. Base Color = Vector "Color". Emissive = Color × Scalar "Glow". Opacity = Scalar "Alpha". Guardar.
+- Editor: mapa vacío /Game/Maps/Trainer. Project Settings > Maps & Modes > Default GameMode = AssemblyGameMode (tras P3).
+- Agente: AssemblyGameMode: carga DT por ConstructorHelpers (/Game/Data/...). Mesa (cubo 120×80×2 cm en Z=−1). Cámara fija. Ghost por paso con MID de M_Ghost (Alpha 0.15; paso activo Alpha 0.5 y Glow pulsando). Colisión solo en el ghost activo. Flecha (cono /Engine/BasicShapes/Cone) encima del ghost activo, con bobbing.
+- Modelo: Sonnet 5.5 · high.
+- TEST NOW: Play muestra mesa, ghost 1 pulsando y flecha encima.
 
-## Paso 3. Placeholders y Data Table de piezas
+### P4 · Input, tray y colocación
+- Agente: AssemblyPlayerController. Enhanced Input en runtime (UInputAction + UInputMappingContext creados en C++, sin .uasset): LMB, Enter, R. Tray 2D en HUD con TrayCount restante. Pick y Place según reglas. Al colocar: pieza real sin colisión, ghost verde y se oculta, siguiente ghost activo. Tras el último paso → Completed.
+- Editor: si el mapping runtime no responde, crear IA_Click (bool) e IMC_Trainer (LMB) en Content/Input.
+- Modelo: Opus 5.5 · high (API Enhanced Input en runtime).
+- TEST NOW: pick Housing → clic en ghost 1 → pieza aparece y el ghost 2 se activa.
 
-Agente: CSV parts.csv (columnas: PartId, DisplayName, MassKg, TrayOrder). Struct FAssemblyPartRow con esas columnas. Clase AAssemblyPart (StaticMesh, masa, estado: InTray/Held/Placed).
-Editor: importa parts.csv a DataTable con FAssemblyPartRow. Importa primitivas o FBX del paso 0 y crea BP_AssemblyPart (BP de AAssemblyPart con malla asignada).
-Modelo: Sonnet 5.5, reasoning medium.
-TEST NOW: el DataTable tiene 5 filas y cada BP_AssemblyPart muestra la malla con la masa correcta.
+### P5 · Feedback y pantallas
+- Agente: AssemblyHUD: texto de paso (PromptText), flash rojo 1 s en error, pantalla de inicio (Enter o clic), pantalla de resultados (tiempo total, errores por paso, score).
+- Modelo: Sonnet 5.5 · medium.
+- TEST NOW: pick Gasket en paso 1 → flash rojo; completar todo → pantalla de resultados.
 
-## Paso 4. Procedimiento como Data Table
+### P6 · Métricas y reinicio
+- Agente: UMetricsExporter (FJsonObject) escribe Saved/Metrics/session_<GUID>.json según el schema. Al completar: completed=true. R con sesión en curso: exporta completed=false y reinicia.
+- Schema: schemaVersion 1, sessionId, procedureId "MotorHousing", startedUtc, endedUtc, completed, totalTimeSeconds, totalErrors, score, steps[{index, componentId, timeSeconds, wrongPart, wrongPosition, wrongOrder}], errors[{tSeconds, step, type, componentId}].
+- Modelo: Sonnet 5.5 · high (schema exacto).
+- TEST NOW: sesión completa → JSON en Saved/Metrics con las claves del schema y totalErrors = errores mostrados.
 
-Agente: procedure_motor.csv (columnas: StepIndex, PartId, TargetSocketId, MaxSeconds, InstructionText). Struct FProcedureStepRow. Clase AAssemblyProcedureSubsystem (UGameInstanceSubsystem) que carga la tabla y expone el paso actual.
-Editor: importa procedure_motor.csv a DataTable DT_ProcedureMotor con FProcedureStepRow. Asigna la tabla en el subsistema (BP o propiedad por defecto).
-Modelo: Opus 5.5, reasoning high (define el formato que usa todo lo demás).
-TEST NOW: log al inicio de Play muestra "Step 1 of 6: ..." y cambiar la CSV y reimportar cambia el texto sin tocar código.
+### P7 · Validación desktop (tú)
+- Editor: Play completo, 8 pasos, sin warnings en Output Log.
+- Tú: 1 sesión completa, cronómetro < 15 min.
+- TEST NOW: sesión completa sin errores en consola.
 
-## Paso 5. Estación de montaje y validación
+### P8 · FBX reales (tú + Editor)
+- Tú: modelar y exportar según la sección Blender.
+- Editor: importar a /Game/Meshes. Import Uniform Scale 1. En DT_Components: MeshPath → /Game/Meshes/SM_<Nombre>, MeshScale → (1,1,1). Reimport DT.
+- Agente: nada (si cambian medidas, solo CSV).
+- Modelo: Haiku 5.5 · low (solo CSV).
+- TEST NOW: SM_Housing en Static Mesh Editor = 30 × 20 × 12 cm. Si da 3 cm, la escala del FBX está mal.
 
-Agente: AAssemblyStation (un socket por paso, esfera de detección). Lógica pura en C++: ValidatePlacement(part, step) devuelve Ok, WrongPart, WrongPosition, WrongOrder. Los errores se registran en una lista de sesión.
-Editor: coloca BP_AssemblyStation en el nivel. Ajusta el radio del socket y su posición relativa a la carcasa.
-Modelo: Opus 5.5, reasoning high.
-TEST NOW: pon el eje antes que la carcasa y observa WrongOrder en el log; pon la tapa en otro socket y observa WrongPosition.
+### P9 · Build Windows (Editor)
+- Editor: Project Settings > Maps & Modes: Game Default Map = Trainer. Platforms > Windows > Package Project → Development.
+- No fiable sin Editor. Requiere Visual Studio y Windows SDK.
+- TEST NOW: el .exe arranca y completa una sesión.
 
-## Paso 6. Bloqueo secuencial
+### P10 · Muestra JSON y README
+- Tú: una sesión en Editor. Copiar Saved/Metrics/session_*.json → docs/sample_session.json.
+- Agente: README.md: arquitectura (clases y responsabilidades), cómo correr (Editor y .exe), formato de las dos DT y cómo añadir procedimiento, schema de métricas, estado VR.
+- Modelo: Sonnet 5.5 · medium.
+- TEST NOW: claves del README = claves de sample_session.json.
 
-Agente: el subsistema avanza al siguiente paso solo con Ok. Cuando se completa el último, dispara OnProcedureComplete.
-Editor: ninguno.
-Modelo: Sonnet 5.5, reasoning medium.
-TEST NOW: no se puede colocar el paso 2 hasta completar el paso 1.
-
-## Paso 7. Bandeja y recogida
-
-Agente: AComponentTray con la lista de PartIds. Agarre desde el ratón (trazo a la pieza, la sigue, suelta).
-Editor: coloca BP_ComponentTray y las piezas. Mesh y colisiones de la bandeja con Simple Collision.
-Modelo: Sonnet 5.5, reasoning medium.
-TEST NOW: solo se puede agarrar la pieza del paso actual; soltar fuera de estación la devuelve a la bandeja.
-
-## Paso 8. Feedback visual: resalte, flecha y prompt
-
-Agente: el subsistema marca el socket objetivo (CustomDepth stencil) y expone la dirección a la flecha. El texto sale de InstructionText.
-Editor: crea el material de contorno (post-process o outline material), la flecha (malla o Widget) y el widget UMG de prompt. Asigna en el HUD. Son binarios: no fiable sin Editor.
-Modelo: Sonnet 5.5, reasoning medium.
-TEST NOW: el socket del paso actual brilla y la flecha apunta a él; el prompt muestra el texto del paso.
-
-## Paso 9. Log de errores y HUD de tiempo
-
-Agente: contador de tiempo de sesión y errores por paso, expuestos al HUD.
-Editor: añade el contador al widget de prompt.
-Modelo: Sonnet 5.5, reasoning low.
-TEST NOW: el tiempo corre desde el inicio y el contador de errores sube al fallar.
-
-## Paso 10. Pantalla de resultados y reinicio
-
-Agente: cálculo de puntuación (base 100 menos penalización por error y por tiempo sobre MaxSeconds). Estado de sesión: Start, Running, Results.
-Editor: widget de resultados (tiempo, errores por paso, puntuación) y botones Restart y Quit. Solo menú de start, restart y results.
-Modelo: Sonnet 5.5, reasoning medium.
-TEST NOW: al completar, aparece Results con tiempo, errores y score; R reinicia la sesión.
-
-## Paso 11. Exportación de métricas JSON
-
-Agente: SessionMetrics.h/.cpp con schema fijo (SessionId, StartedUtc, TotalSeconds, Score, Steps[{StepIndex, Errors, Seconds}], Errors[{StepIndex, Type, Timestamp}]). Escribe en Saved/Metrics/session_<fecha>.json con FJsonObject. Documenta el schema en docs/metrics-schema.md.
-Editor: ninguno.
-Modelo: Opus 5.5, reasoning medium (contrato de datos).
-TEST NOW: tras una sesión aparece el JSON y coincide con docs/metrics-schema.md.
-
-## Paso 12. Sesión completa en menos de 15 min
-
-Editor: prueba de sesión completa con tiempos reales; ajusta MaxSeconds en el CSV si hace falta.
-Agente: ninguno salvo ajustes de CSV.
-Modelo: Haiku 5.5, reasoning low.
-TEST NOW: completa la sesión de principio a fin en menos de 15 minutos y el JSON se genera.
-
-## Paso 13. Build Windows (escritorio)
-
-Editor: Platforms > Windows > Packaging > Package Project. Esto no es fiable desde el agente: necesita Editor y UAT locales. Si falla, el error queda en el log de UAT.
-Agente: ninguno.
-Modelo: no aplica.
-TEST NOW: el .exe arranca desde Packaged/ y completa una sesión.
-
-## Paso 14. README y sample JSON
-
-Agente: README con arquitectura, formato de procedimiento (CSV y struct), cómo añadir un procedimiento nuevo, schema de métricas, estado VR. Guarda samples/session_sample.json de una sesión real.
-Editor: ninguno.
-Modelo: Haiku 5.5, reasoning low.
-TEST NOW: un tercero añade un procedimiento de prueba solo editando CSV y reimportando.
-
-## Paso 15. VR opcional (no probado, 1 día máx.)
-
-Agente: capa de entrada XR en C++ (grab y place con motion controllers) reutilizando las funciones de validación del paso 5. Sin rediseño.
-Editor: activa OpenXR y el plugin XR Interaction del VR Template; configura los mapeos de mando; prueba solo en Play con simulador si hay alguno. En el README: "VR implementado, no probado en hardware". Lo que habría que verificar en hardware: agarre, precisión de colocación en socket, comodidad y perfil de rendimiento.
-Modelo: Opus 5.5, reasoning high.
-TEST NOW: en Play sin headset, el modo VR no rompe el escritorio; con headset (cuando lo tengas) se verifica lo listado en el README.
-
----
-
-Notas de riesgo:
-- Multiplayer: no aplica.
-- Save compatibility: no aplica (solo métricas JSON; el schema se versiona en docs/metrics-schema.md).
-- Rendimiento: el CustomDepth y el post-process pueden costar en VR; medir en el paso 8 y 15.
-- Determinismo: validación en C++ sin dependencia de frame; el timer usa tiempo de sesión, no Tick por frame.
-- Lo que no es fiable sin Editor: pasos 1, 2, 3 (BP y DataTable import), 5 (colocación), 7, 8, 10, 13, 15.
+### P11 · VR (opcional, no probado en headset)
+- Editor: Edit > Plugins: OpenXR y Motion Controller activos. Project Settings > XR Plugin > OpenXR habilitado.
+- Agente: AXRPawn (cámara + 2 MotionController). Grip = pick, trigger = place con rayo. Tray en mundo: 5 pedestales desde DT_Components. Haptics con SetHapticsByValue en pick y place. GameMode elige pawn VR si hay HMD.
+- Modelo: Opus 5.5 · high.
+- TEST NOW (escritorio): Play sin HMD completa la sesión igual (regresión).
+- README, estado VR: implementado, no probado en hardware. Verificar en headset: grip pick, trigger place, haptics, mano visible.
