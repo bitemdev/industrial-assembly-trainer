@@ -4,6 +4,8 @@
 #include "GameFramework/HUD.h"
 #include "AssemblyHUD.generated.h"
 
+class UAssemblyProcedureSubsystem;
+
 /** Canvas HUD: start screen, step prompt with timer and error counter, error flash, results screen. */
 UCLASS()
 class ASSEMBLYTRAINER_API AAssemblyHUD : public AHUD
@@ -14,10 +16,10 @@ public:
 	virtual void DrawHUD() override;
 
 private:
-	void UpdateErrorFlash(const class UAssemblyProcedureSubsystem& Procedure);
+	void UpdateErrorFlash(const UAssemblyProcedureSubsystem& Procedure);
 	void DrawStartScreen();
 	void DrawRunning(const UAssemblyProcedureSubsystem& Procedure);
-	void DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score);
+	void DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score, const FString& MetricsPath);
 
 	void DrawCentered(const FString& Text, float Y, const FLinearColor& Color, float Scale = 1.f);
 	void DrawDim(float Alpha);

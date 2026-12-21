@@ -7,6 +7,8 @@
 #include "AssemblyTrainer.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "SessionMetrics.h"
 
 AAssemblyGameMode::AAssemblyGameMode()
 {
@@ -53,6 +55,12 @@ bool AAssemblyGameMode::StartSession()
 	return true;
 }
 
+void AAssemblyGameMode::RestartSession()
+{
+	// Reloading resets every part and the game mode. The subsystem is cleared again in BeginPlay.
+	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+}
+
 void AAssemblyGameMode::HandleProcedureComplete()
 {
 	const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
@@ -63,6 +71,7 @@ void AAssemblyGameMode::HandleProcedureComplete()
 
 	SessionState = EAssemblySessionState::Results;
 	Score = ComputeScore(*Procedure);
+	MetricsPath = SessionMetrics::Write(*Procedure, Score);
 	UE_LOG(LogAssemblyTrainer, Log, TEXT("Session complete: %.1f s, %d errors, score %.1f"),
 		Procedure->GetSessionSeconds(), Procedure->GetSessionErrors().Num(), Score);
 }

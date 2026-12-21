@@ -35,7 +35,7 @@ void AAssemblyHUD::DrawHUD()
 		DrawRunning(*Procedure);
 		break;
 	case EAssemblySessionState::Results:
-		DrawResults(*Procedure, GameMode->GetScore());
+		DrawResults(*Procedure, GameMode->GetScore(), GameMode->GetMetricsPath());
 		break;
 	}
 
@@ -88,7 +88,7 @@ void AAssemblyHUD::DrawRunning(const UAssemblyProcedureSubsystem& Procedure)
 	DrawText(FString::Printf(TEXT("Errors %d"), Procedure.GetSessionErrors().Num()), FLinearColor::White, 30.f, 60.f, nullptr, 1.5f);
 }
 
-void AAssemblyHUD::DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score)
+void AAssemblyHUD::DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score, const FString& MetricsPath)
 {
 	DrawDim(0.8f);
 
@@ -111,6 +111,10 @@ void AAssemblyHUD::DrawResults(const UAssemblyProcedureSubsystem& Procedure, flo
 	}
 
 	DrawCentered(TEXT("Press R to restart"), Y + 30.f, FLinearColor::Yellow, 1.5f);
+	if (!MetricsPath.IsEmpty())
+	{
+		DrawCentered(MetricsPath, Y + 70.f, FLinearColor::Gray);
+	}
 }
 
 void AAssemblyHUD::DrawCentered(const FString& Text, float Y, const FLinearColor& Color, float Scale)

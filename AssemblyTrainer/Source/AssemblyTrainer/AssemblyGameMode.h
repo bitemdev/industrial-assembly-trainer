@@ -32,8 +32,14 @@ public:
 	/** Start -> Running. False if the state is not Start or no procedure is loaded. */
 	bool StartSession();
 
+	/** Reloads the current level. The session returns to Start with every part back in the tray. */
+	void RestartSession();
+
 	/** 0..BaseScore, valid in Results. */
 	float GetScore() const { return Score; }
+
+	/** Metrics file of the finished session, empty if it could not be written. */
+	const FString& GetMetricsPath() const { return MetricsPath; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -57,4 +63,5 @@ private:
 
 	EAssemblySessionState SessionState = EAssemblySessionState::Start;
 	float Score = 0.f;
+	FString MetricsPath;
 };

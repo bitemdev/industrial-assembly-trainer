@@ -121,6 +121,12 @@ void AAssemblyPlayerController::Cancel()
 void AAssemblyPlayerController::Restart()
 {
 	UE_LOG(LogAssemblyTrainer, Log, TEXT("Restart"));
+
+	ReleaseHeldPart(false);
+	if (AAssemblyGameMode* GameMode = GetWorld()->GetAuthGameMode<AAssemblyGameMode>())
+	{
+		GameMode->RestartSession();
+	}
 }
 
 AComponentTray* AAssemblyPlayerController::FindTrayOwning(AAssemblyPart& Part) const
