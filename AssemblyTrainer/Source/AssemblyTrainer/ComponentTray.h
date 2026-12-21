@@ -1,0 +1,35 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "ComponentTray.generated.h"
+
+class AAssemblyPart;
+
+/**
+ * Holds the parts that wait to be assembled. Parts whose PartId is listed here are adopted at BeginPlay
+ * and remember where they were placed in the level, which is where ReturnPart puts them back.
+ */
+UCLASS()
+class ASSEMBLYTRAINER_API AComponentTray : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AComponentTray();
+
+	bool OwnsPart(AAssemblyPart& Part) const;
+
+	/** Moves the part back to its starting transform and marks it InTray. */
+	void ReturnPart(AAssemblyPart& Part);
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	/** Row names of the parts table, e.g. motor_housing, bolt. */
+	UPROPERTY(EditAnywhere, Category = "Tray")
+	TArray<FName> PartIds;
+
+	TMap<TWeakObjectPtr<AAssemblyPart>, FTransform> HomeTransforms;
+};

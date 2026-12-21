@@ -92,6 +92,7 @@ bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
 	if (Procedure->SubmitPlacement(Part.GetPartId(), Target->SocketId) == EAssemblyPlacementResult::Ok)
 	{
 		Part.SetState(EAssemblyPartState::Placed);
+		Part.SetActorLocation(Target->GetComponentLocation());
 	}
 	return true;
 }
