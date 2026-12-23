@@ -1,6 +1,6 @@
----,PartId,DisplayName,MassKg,TrayOrder
-motor_housing,motor_housing,Motor Housing,2.00,1
-shaft,shaft,Shaft,0.50,2
-gasket,gasket,Gasket,0.02,3
-cover,cover,Cover,0.40,4
-bolt,bolt,Bolt,0.02,5
+---,PartId,DisplayName,MassKg,TrayOrder,MeshPath,MeshScale
+motor_housing,motor_housing,Motor Housing,2.00,1,/Game/Meshes/SM_Housing,"(X=1.0,Y=1.0,Z=1.0)"
+shaft,shaft,Shaft,0.50,2,/Game/Meshes/SM_Shaft,"(X=1.0,Y=1.0,Z=1.0)"
+gasket,gasket,Gasket,0.02,3,/Game/Meshes/SM_Gasket,"(X=1.0,Y=1.0,Z=1.0)"
+cover,cover,Cover,0.40,4,/Game/Meshes/SM_Cover,"(X=1.0,Y=1.0,Z=1.0)"
+bolt,bolt,Bolt,0.02,5,/Game/Meshes/SM_Bolt,"(X=1.0,Y=1.0,Z=1.0)"
