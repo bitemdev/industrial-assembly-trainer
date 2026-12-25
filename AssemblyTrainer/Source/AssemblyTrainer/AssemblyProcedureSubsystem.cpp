@@ -89,7 +89,28 @@ void UAssemblyProcedureSubsystem::ResetSession()
 	SessionErrors.Reset();
 	StepSeconds.Reset();
 	bSessionRunning = false;
+	bPaused = false;
 	SessionTotalSeconds = 0.0;
+}
+
+void UAssemblyProcedureSubsystem::SetPaused(bool bPause)
+{
+	if (!bSessionRunning || bPause == bPaused)
+	{
+		return;
+	}
+	bPaused = bPause;
+
+	const double Now = FPlatformTime::Seconds();
+	if (bPaused)
+	{
+		PauseStartSeconds = Now;
+	}
+	else
+	{
+		SessionStartSeconds += Now - PauseStartSeconds;
+		StepStartSeconds += Now - PauseStartSeconds;
+	}
 }
 
 bool UAssemblyProcedureSubsystem::StartSession(EAssemblySessionMode Mode)
@@ -111,7 +132,11 @@ bool UAssemblyProcedureSubsystem::StartSession(EAssemblySessionMode Mode)
 
 double UAssemblyProcedureSubsystem::GetSessionSeconds() const
 {
-	return bSessionRunning ? FPlatformTime::Seconds() - SessionStartSeconds : SessionTotalSeconds;
+	if (!bSessionRunning)
+	{
+		return SessionTotalSeconds;
+	}
+	return (bPaused ? PauseStartSeconds : FPlatformTime::Seconds()) - SessionStartSeconds;
 }
 
 void UAssemblyProcedureSubsystem::LogCurrentStep() const

@@ -30,6 +30,9 @@ public:
 	/** Moves the part back to its starting transform and marks it InTray. */
 	void ReturnPart(AAssemblyPart& Part);
 
+	/** ReturnPart for every adopted part, placed ones included. */
+	void ReturnAll();
+
 protected:
 	virtual void BeginPlay() override;
 

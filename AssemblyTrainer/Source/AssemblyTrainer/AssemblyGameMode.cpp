@@ -7,10 +7,10 @@
 #include "AssemblyStation.h"
 #include "AssemblyTrainer.h"
 #include "Camera/CameraActor.h"
+#include "ComponentTray.h"
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
-#include "Kismet/GameplayStatics.h"
 #include "SessionMetrics.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -85,8 +85,33 @@ bool AAssemblyGameMode::StartSession(EAssemblySessionMode Mode)
 
 void AAssemblyGameMode::RestartSession()
 {
-	// Reloading resets every part and the game mode. The subsystem is cleared again in BeginPlay.
-	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this, true)));
+	if (const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>())
+	{
+		const EAssemblySessionMode Mode = Procedure->GetMode();
+		ReturnToStart();
+		StartSession(Mode);
+	}
+}
+
+void AAssemblyGameMode::ReturnToStart()
+{
+	if (UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>())
+	{
+		Procedure->ResetSession();
+	}
+	SessionState = EAssemblySessionState::Start;
+	Score = 0.f;
+	MetricsPath.Reset();
+
+	for (TActorIterator<AComponentTray> It(GetWorld()); It; ++It)
+	{
+		It->ReturnAll();
+	}
+	// Clears the highlight, as no session is running.
+	for (TActorIterator<AAssemblyStation> It(GetWorld()); It; ++It)
+	{
+		It->PlaceOverlappingParts();
+	}
 }
 
 void AAssemblyGameMode::HandleProcedureComplete()

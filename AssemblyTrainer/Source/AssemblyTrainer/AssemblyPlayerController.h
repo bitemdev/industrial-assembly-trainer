@@ -8,10 +8,12 @@ class AAssemblyPart;
 class AComponentTray;
 class UInputAction;
 class UInputMappingContext;
+enum class EAssemblySessionMode : uint8;
 
 /**
  * Desktop input and mouse grab. Actions and mapping are built at runtime, so no input assets are needed:
- * Interact = left mouse or E, Cancel = Esc, Restart = R, Training = 1, Exam = 2.
+ * Interact = left mouse or E, Pause = Esc or P, Training = 1, Exam = 2, and in the menus Restart = R, Menu = M.
+ * The public actions are shared by the keys and the on-screen buttons.
  */
 UCLASS()
 class ASSEMBLYTRAINER_API AAssemblyPlayerController : public APlayerController
@@ -21,6 +23,16 @@ class ASSEMBLYTRAINER_API AAssemblyPlayerController : public APlayerController
 public:
 	virtual void PlayerTick(float DeltaTime) override;
 
+	void StartMode(EAssemblySessionMode Mode);
+
+	/** Puts a held part back first; otherwise pauses or resumes. */
+	void TogglePause();
+
+	/** Only from the pause and results screens, so a stray key cannot wipe a session. */
+	void RestartSession();
+	void ReturnToMenu();
+	void QuitGame();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
@@ -28,10 +40,11 @@ protected:
 private:
 	void CreateInputAssets();
 
+	/** True on the pause and results screens. */
+	bool IsInMenu() const;
+
 	void Interact();
 	void InteractReleased();
-	void Cancel();
-	void Restart();
 	void StartTraining();
 	void StartExam();
 
@@ -51,7 +64,7 @@ private:
 	TObjectPtr<UInputAction> InteractAction;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UInputAction> CancelAction;
+	TObjectPtr<UInputAction> PauseAction;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> RestartAction;
@@ -61,6 +74,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> ExamAction;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> MenuAction;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AAssemblyPart> HeldPart;

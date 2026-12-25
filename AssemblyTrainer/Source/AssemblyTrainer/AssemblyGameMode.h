@@ -17,7 +17,7 @@ enum class EAssemblySessionState : uint8
 };
 
 /**
- * Owns the session flow: Start -> Running -> Results. Step progress, errors and timing stay in
+ * Owns the session flow: Start -> Running -> Results, and back. Step progress, errors, timing and pause stay in
  * UAssemblyProcedureSubsystem; this class only decides when a session starts and scores it.
  * Set as the default game mode in DefaultEngine.ini.
  */
@@ -34,8 +34,11 @@ public:
 	/** Start -> Running. False if the state is not Start or no procedure is loaded. */
 	bool StartSession(EAssemblySessionMode Mode);
 
-	/** Reloads the current level. The session returns to Start with every part back in the tray. */
+	/** Puts every part back and starts again in the same mode. */
 	void RestartSession();
+
+	/** Puts every part back and returns to Start, where the mode is chosen. */
+	void ReturnToStart();
 
 	/** 0..BaseScore, valid in Results. */
 	float GetScore() const { return Score; }

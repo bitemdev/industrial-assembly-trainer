@@ -54,7 +54,11 @@ public:
 
 	bool IsSessionRunning() const { return bSessionRunning; }
 
-	/** Seconds since StartSession while running, the frozen total once complete, 0 before. */
+	/** Stops and restarts the clock of a running session, so paused time counts for nothing. */
+	void SetPaused(bool bPause);
+	bool IsPaused() const { return bPaused; }
+
+	/** Seconds since StartSession while running, without pauses, the frozen total once complete, 0 before. */
 	double GetSessionSeconds() const;
 	FDateTime GetSessionStartUtc() const { return SessionStartUtc; }
 
@@ -85,6 +89,8 @@ private:
 
 	// Monotonic clock (FPlatformTime), so the timing does not depend on frame rate or Tick.
 	bool bSessionRunning = false;
+	bool bPaused = false;
+	double PauseStartSeconds = 0.0;
 	double SessionStartSeconds = 0.0;
 	double StepStartSeconds = 0.0;
 	double SessionTotalSeconds = 0.0;

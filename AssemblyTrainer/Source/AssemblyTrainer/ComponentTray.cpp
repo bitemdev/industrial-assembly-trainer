@@ -57,3 +57,14 @@ void AComponentTray::ReturnPart(AAssemblyPart& Part)
 		Part.SetState(EAssemblyPartState::InTray);
 	}
 }
+
+void AComponentTray::ReturnAll()
+{
+	for (const TPair<TWeakObjectPtr<AAssemblyPart>, FTransform>& Home : HomeTransforms)
+	{
+		if (AAssemblyPart* Part = Home.Key.Get())
+		{
+			ReturnPart(*Part);
+		}
+	}
+}
