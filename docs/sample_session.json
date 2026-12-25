@@ -1,0 +1,66 @@
+{
+	"SessionId": "36260e6e-4896-bde9-5998-e1b287a5970e",
+	"StartedUtc": "2026-12-25T07:52:30.916Z",
+	"Mode": "Training",
+	"TotalSeconds": 41.19838560000062,
+	"Score": 85,
+	"Steps": [
+		{
+			"StepIndex": 1,
+			"Errors": 1,
+			"Seconds": 9.1979913711547852
+		},
+		{
+			"StepIndex": 2,
+			"Errors": 1,
+			"Seconds": 5.4990749359130859
+		},
+		{
+			"StepIndex": 3,
+			"Errors": 0,
+			"Seconds": 5.4976596832275391
+		},
+		{
+			"StepIndex": 4,
+			"Errors": 1,
+			"Seconds": 5.5073714256286621
+		},
+		{
+			"StepIndex": 5,
+			"Errors": 0,
+			"Seconds": 5.4978213310241699
+		},
+		{
+			"StepIndex": 6,
+			"Errors": 0,
+			"Seconds": 2.9945921897888184
+		},
+		{
+			"StepIndex": 7,
+			"Errors": 0,
+			"Seconds": 4.0055899620056152
+		},
+		{
+			"StepIndex": 8,
+			"Errors": 0,
+			"Seconds": 2.9982843399047852
+		}
+	],
+	"Errors": [
+		{
+			"StepIndex": 1,
+			"Type": "WrongOrder",
+			"Timestamp": "2026-12-25T07:52:36.613Z"
+		},
+		{
+			"StepIndex": 2,
+			"Type": "WrongPosition",
+			"Timestamp": "2026-12-25T07:52:42.619Z"
+		},
+		{
+			"StepIndex": 4,
+			"Type": "WrongPart",
+			"Timestamp": "2026-12-25T07:52:55.614Z"
+		}
+	]
+}

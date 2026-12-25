@@ -26,7 +26,7 @@ Any change to field names, types or meaning must bump the version above.
 | `SessionId` | string | Random GUID, lowercase with hyphens. |
 | `StartedUtc` | string | ISO 8601 UTC time the session started. |
 | `Mode` | string | `Training` (guided, errors reported at once) or `Exam` (no guidance, errors reported at the end). |
-| `TotalSeconds` | number | Seconds from start to the last accepted placement. |
+| `TotalSeconds` | number | Seconds from start to the last accepted placement, without time spent paused. |
 | `Score` | number | 0 to 100. Base score minus a penalty per error and per second over a step's `MaxSeconds`. |
 | `Steps` | array | One entry per completed step, in step order. |
 | `Steps[].StepIndex` | integer | `StepIndex` from the procedure table (1-based). |
