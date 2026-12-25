@@ -44,6 +44,25 @@ void AAssemblyStation::PlaceOverlappingParts()
 	{
 		TryPlacePart(**It);
 	}
+	RefreshActiveSocket();
+}
+
+void AAssemblyStation::RefreshActiveSocket()
+{
+	const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
+	const FProcedureStepRow* Step = Procedure && Procedure->IsSessionRunning() ? Procedure->GetCurrentStep() : nullptr;
+
+	ActiveSocket = nullptr;
+	TInlineComponentArray<UAssemblySocketComponent*> Sockets(this);
+	for (UAssemblySocketComponent* Socket : Sockets)
+	{
+		const bool bActive = Step && Socket->SocketId == Step->TargetSocketId;
+		Socket->SetTraceable(bActive);
+		if (bActive)
+		{
+			ActiveSocket = Socket;
+		}
+	}
 }
 
 bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
@@ -93,6 +112,7 @@ bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
 	{
 		Part.SetState(EAssemblyPartState::Placed);
 		Part.SetActorLocation(Target->GetComponentLocation());
+		RefreshActiveSocket();
 	}
 	return true;
 }

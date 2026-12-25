@@ -22,9 +22,16 @@ public:
 	/** Treats every part already resting in a socket as a placement attempt. */
 	void PlaceOverlappingParts();
 
+	/** Socket of the current step, null while no session is running. */
+	UAssemblySocketComponent* GetActiveSocket() const { return ActiveSocket; }
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	void AddDefaultSocket(FName SocketId, const FVector& Location);
+	void RefreshActiveSocket();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAssemblySocketComponent> ActiveSocket;
 };

@@ -3,6 +3,7 @@
 #include "AssemblyGameMode.h"
 #include "AssemblyPart.h"
 #include "AssemblyProcedureSubsystem.h"
+#include "AssemblySocketComponent.h"
 #include "AssemblyStation.h"
 #include "AssemblyTrainer.h"
 #include "ComponentTray.h"
@@ -149,7 +150,7 @@ void AAssemblyPlayerController::BeginGrab()
 	}
 
 	FHitResult Hit;
-	if (!GetHitResultUnderCursor(ECC_Visibility, false, Hit))
+	if (!GetHitResultUnderCursor(ECC_Visibility, true, Hit))
 	{
 		return;
 	}
@@ -185,9 +186,23 @@ void AAssemblyPlayerController::UpdateHeldPart()
 	}
 	const FVector CursorEnd = CursorOrigin + CursorDirection * CursorTraceDistance;
 
+	// Complex traces, so a mesh imported without simple collision can still be hit.
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(HeldPartCursor), true, HeldPart);
+
+	// The active socket wins even when a placed part hides it, e.g. the shaft socket inside the housing.
+	for (TActorIterator<AAssemblyStation> It(GetWorld()); It; ++It)
+	{
+		UAssemblySocketComponent* Socket = It->GetActiveSocket();
+		FHitResult SocketHit;
+		if (Socket && Socket->LineTraceComponent(SocketHit, CursorOrigin, CursorEnd, Params))
+		{
+			HeldPart->SetActorLocation(Socket->GetComponentLocation());
+			return;
+		}
+	}
+
 	// Slide over whatever surface is under the cursor, so the part reaches the station at the right depth.
 	FHitResult Hit;
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(HeldPartCursor), false, HeldPart);
 	if (GetWorld()->LineTraceSingleByChannel(Hit, CursorOrigin, CursorEnd, ECC_Visibility, Params))
 	{
 		HeldPart->SetActorLocation(Hit.ImpactPoint);

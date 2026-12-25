@@ -13,7 +13,7 @@ enum class EAssemblyPartState : uint8
 	Placed
 };
 
-/** A physical part to assemble. The mesh is assigned in a Blueprint subclass, the data comes from PartRow. */
+/** A physical part to assemble. Mesh, scale and mass come from PartRow, so no Blueprint subclass is needed. */
 UCLASS()
 class ASSEMBLYTRAINER_API AAssemblyPart : public AActor
 {
