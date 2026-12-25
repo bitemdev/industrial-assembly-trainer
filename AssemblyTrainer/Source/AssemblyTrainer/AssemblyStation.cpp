@@ -45,7 +45,7 @@ void AAssemblyStation::AddDefaultSocket(FName SocketId, const FVector& Location)
 void AAssemblyStation::BeginPlay()
 {
 	Super::BeginPlay();
-	GhostMaterial = AssemblyMaterials::MakeGlow(this, FColor(245, 166, 35), 0.45f, 1.2f);
+	GhostMaterial = AssemblyMaterials::MakeGlow(this, FColor(245, 166, 35), 0.25f, 0.6f);
 	PlaceOverlappingParts();
 }
 
@@ -56,8 +56,8 @@ void AAssemblyStation::Tick(float DeltaSeconds)
 	if (ActiveSocket && GhostMaterial)
 	{
 		const float Pulse = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 4.f);
-		GhostMaterial->SetScalarParameterValue(TEXT("Alpha"), 0.35f + 0.3f * Pulse);
-		GhostMaterial->SetScalarParameterValue(TEXT("Glow"), 0.8f + 1.2f * Pulse);
+		GhostMaterial->SetScalarParameterValue(TEXT("Alpha"), 0.18f + 0.27f * Pulse);
+		GhostMaterial->SetScalarParameterValue(TEXT("Glow"), 0.4f + 0.6f * Pulse);
 	}
 }
 

@@ -309,10 +309,6 @@ TSharedRef<SWidget> SAssemblyScreens::MakeHudScreen()
 	{
 		const UAssemblyProcedureSubsystem* Procedure = GetProcedure();
 		const FProcedureStepRow* Step = Procedure ? Procedure->GetCurrentStep() : nullptr;
-		if (IsExam())
-		{
-			return LOCTEXT("ExamPrompt", "Carry on with the assembly.");
-		}
 		return Step ? Step->InstructionText : FText::GetEmpty();
 	};
 
@@ -386,11 +382,15 @@ TSharedRef<SWidget> SAssemblyScreens::MakeHudScreen()
 							}), CaptionFont(), TextMuted)
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 1.5f)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 1.5f, 0.f, 0.f)
 					[
-						Paragraph(TAttribute<FText>::CreateLambda(Instruction), HeadingFont(), TextPrimary)
+						SNew(SBox)
+						.Visibility_Lambda([this]() { return IsExam() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+						[
+							Paragraph(TAttribute<FText>::CreateLambda(Instruction), HeadingFont(), TextPrimary)
+						]
 					]
-					+ SVerticalBox::Slot().AutoHeight()
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 1.5f, 0.f, 0.f)
 					[
 						Progress
 					]
@@ -717,7 +717,10 @@ void SAssemblyScreens::Tick(const FGeometry& AllottedGeometry, const double InCu
 		ErrorAge = ErrorToastSeconds;
 	}
 	SeenErrorCount = ErrorCount;
-	ErrorToast->SetRenderOpacity(FMath::Clamp((ErrorToastSeconds - ErrorAge) / 0.4f, 0.f, 1.f) * FMath::Clamp(ErrorAge / 0.12f, 0.f, 1.f));
+	const float ToastAlpha = FMath::Clamp((ErrorToastSeconds - ErrorAge) / 0.4f, 0.f, 1.f) * FMath::Clamp(ErrorAge / 0.12f, 0.f, 1.f);
+	ErrorToast->SetRenderOpacity(ToastAlpha);
+	// The outline of a rounded box ignores opacity, so hide the box outright once it has faded.
+	ErrorToast->SetVisibility(ToastAlpha > 0.f ? EVisibility::HitTestInvisible : EVisibility::Hidden);
 }
 
 int32 SAssemblyScreens::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,

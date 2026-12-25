@@ -25,31 +25,37 @@ namespace
 	/** Height of the station above the floor, when the station is spawned here. */
 	constexpr double BenchHeight = 90.0;
 
-	/** A marked space in the tray: centre and size on the bench, in station space. */
+	/** A marked space in the tray, in station space: where the part waits and the compartment around it. */
 	struct FTraySlot
 	{
+		FVector2D Home;
 		FVector2D Center;
 		FVector2D Size;
 	};
 
 	/** One per procedure step, sized for the meshes of the motor procedure. X points away from the camera. */
+	// The large compartments reach further forward than their part, which leaves room for the caption.
 	const FTraySlot TraySlots[] = {
-		{ { 2.0, -35.0 }, { 34.0, 24.0 } },    // Housing
-		{ { -24.0, 26.0 }, { 20.0, 10.0 } },   // Shaft
-		{ { -31.0, -35.0 }, { 30.0, 24.0 } },  // Gasket
-		{ { 2.0, 35.0 }, { 34.0, 24.0 } },     // Cover
-		{ { -19.0, 36.0 }, { 10.0, 8.0 } },    // Bolts
-		{ { -19.0, 44.0 }, { 10.0, 8.0 } },
-		{ { -29.0, 36.0 }, { 10.0, 8.0 } },
-		{ { -29.0, 44.0 }, { 10.0, 8.0 } }
+		{ { 7.0, -35.0 }, { 4.0, -35.0 }, { 40.0, 24.0 } },      // Housing
+		{ { -24.0, 46.0 }, { -27.0, 46.0 }, { 20.0, 10.0 } },    // Shaft
+		{ { -32.0, -35.0 }, { -35.0, -35.0 }, { 36.0, 24.0 } },  // Gasket
+		{ { 7.0, 35.0 }, { 4.0, 35.0 }, { 40.0, 24.0 } },        // Cover
+		{ { -23.0, 27.0 }, { -23.0, 27.0 }, { 10.0, 8.0 } },     // Bolts
+		{ { -23.0, 35.0 }, { -23.0, 35.0 }, { 10.0, 8.0 } },
+		{ { -33.0, 27.0 }, { -33.0, 27.0 }, { 10.0, 8.0 } },
+		{ { -33.0, 35.0 }, { -33.0, 35.0 }, { 10.0, 8.0 } }
 	};
 
 	FTraySlot GetTraySlot(int32 Index)
 	{
 		const int32 SlotCount = UE_ARRAY_COUNT(TraySlots);
+		if (Index < SlotCount)
+		{
+			return TraySlots[Index];
+		}
 		// Longer procedures continue in a row behind the station.
-		return Index < SlotCount ? TraySlots[Index]
-			: FTraySlot{ { 26.0, -54.0 + (Index - SlotCount) * 10.0 }, { 10.0, 10.0 } };
+		const FVector2D Spot(28.0, -54.0 + (Index - SlotCount) * 10.0);
+		return { Spot, Spot, { 10.0, 10.0 } };
 	}
 
 	template <typename ActorType>
@@ -88,7 +94,7 @@ namespace
 	const FColor Concrete(92, 92, 90);
 	const FColor WallPaint(74, 88, 100);
 	const FColor Pegboard(176, 160, 132);
-	const FColor Wood(166, 118, 74);
+	const FColor Wood(146, 116, 86);
 	const FColor Steel(58, 64, 72);
 	const FColor ToolSteel(120, 128, 138);
 	const FColor Rubber(34, 38, 44);
@@ -118,33 +124,33 @@ namespace
 		Set.Box({ -10.0, 0.0, Floor + 25.0 }, { 92.0, 128.0, 3.0 }, Steel, 0.5f);
 
 		// Pegboard with a few tools on it.
-		Set.Box({ 39.0, 0.0, 26.0 }, { 2.0, 112.0, 40.0 }, Pegboard, 0.8f);
-		Set.Box({ 37.6, 0.0, 46.5 }, { 1.0, 116.0, 2.0 }, Steel, 0.4f);
+		Set.Box({ 39.0, 0.0, 19.0 }, { 2.0, 112.0, 30.0 }, Pegboard, 0.8f);
+		Set.Box({ 37.6, 0.0, 34.5 }, { 1.0, 116.0, 2.0 }, Steel, 0.4f);
 		const FRotator Flat(90.0, 0.0, 0.0);
 		for (int32 Index = 0; Index < 5; ++Index)
 		{
 			// Spanners, longest first.
 			const double Y = -46.0 + Index * 6.0;
-			const double Length = 20.0 - Index * 2.0;
-			Set.Box({ 37.2, Y, 22.0 - Length * 0.5 + 8.0 }, { 1.2, 2.0, Length }, ToolSteel, 0.3f);
-			Set.Shape(AssemblyMaterials::CylinderMesh(), { 37.2, Y, 31.0 }, { 4.6, 4.6, 1.2 }, ToolSteel, 0.3f, Flat);
+			const double Length = 15.0 - Index * 1.5;
+			Set.Box({ 37.2, Y, 22.0 - Length * 0.5 }, { 1.2, 2.0, Length }, ToolSteel, 0.3f);
+			Set.Shape(AssemblyMaterials::CylinderMesh(), { 37.2, Y, 23.0 }, { 4.6, 4.6, 1.2 }, ToolSteel, 0.3f, Flat);
 		}
 		for (int32 Index = 0; Index < 3; ++Index)
 		{
 			// Screwdrivers.
 			const double Y = 20.0 + Index * 7.0;
-			Set.Shape(AssemblyMaterials::CylinderMesh(), { 37.0, Y, 24.0 }, { 3.2, 3.2, 9.0 }, SafetyYellow, 0.4f);
-			Set.Shape(AssemblyMaterials::CylinderMesh(), { 37.0, Y, 15.0 }, { 1.0, 1.0, 10.0 }, ToolSteel, 0.3f);
+			Set.Shape(AssemblyMaterials::CylinderMesh(), { 37.0, Y, 20.0 }, { 3.2, 3.2, 8.0 }, SafetyYellow, 0.4f);
+			Set.Shape(AssemblyMaterials::CylinderMesh(), { 37.0, Y, 12.0 }, { 1.0, 1.0, 9.0 }, ToolSteel, 0.3f);
 		}
 		// Parts bins on a short shelf.
-		Set.Box({ 36.0, 50.0, 12.0 }, { 8.0, 18.0, 1.5 }, Steel, 0.4f);
-		Set.Box({ 36.0, 45.5, 16.0 }, { 6.0, 7.0, 6.0 }, FColor(38, 110, 118), 0.5f);
-		Set.Box({ 36.0, 54.0, 16.0 }, { 6.0, 7.0, 6.0 }, FColor(168, 70, 54), 0.5f);
+		Set.Box({ 36.0, 50.0, 9.0 }, { 8.0, 18.0, 1.5 }, Steel, 0.4f);
+		Set.Box({ 36.0, 45.5, 13.0 }, { 6.0, 7.0, 6.0 }, FColor(38, 110, 118), 0.5f);
+		Set.Box({ 36.0, 54.0, 13.0 }, { 6.0, 7.0, 6.0 }, FColor(168, 70, 54), 0.5f);
 
 		// Hazard strip along the front edge.
 		for (int32 Index = 0; Index < 27; ++Index)
 		{
-			Set.Box({ -55.5, -65.0 + Index * 5.0, 0.0 }, { 4.0, 5.0, 0.2 }, Index % 2 ? Rubber : SafetyYellow, 0.6f);
+			Set.Box({ -55.5, -65.0 + Index * 5.0, 0.0 }, { 2.5, 5.0, 0.2 }, Index % 2 ? Rubber : SafetyYellow, 0.6f);
 		}
 
 		// Assembly mat with yellow corner marks.
@@ -193,6 +199,8 @@ namespace
 		Component->SetAtmosphereSunLight(bKey);
 		Component->ForwardShadingPriority = bKey ? 1 : 0;
 		Light->FinishSpawning(Transform);
+		// The light has a tilt of its own that the spawn transform adds to, so set the direction afterwards.
+		Light->SetActorRotation(Rotation);
 	}
 
 	/** Warm key from the front left, cool fill from the right and a little sky for the shadows. */
@@ -202,7 +210,7 @@ namespace
 		{
 			return;
 		}
-		SpawnDirectionalLight(World, FRotator(-52.0, 35.0, 0.0), FColor(255, 222, 184), 3.4f, true);
+		SpawnDirectionalLight(World, FRotator(-52.0, 35.0, 0.0), FColor(255, 222, 184), 3.8f, true);
 		SpawnDirectionalLight(World, FRotator(-30.0, -55.0, 0.0), FColor(178, 205, 255), 1.0f, false);
 
 		if (!FindFirst<ASkyLight>(World))
@@ -224,10 +232,10 @@ namespace
 
 	ACameraActor* SpawnCamera(UWorld& World, const FTransform& StationTransform)
 	{
-		const FTransform Transform = FTransform(FRotator(-36.0, 0.0, 0.0), FVector(-115.0, 0.0, 79.0)) * StationTransform;
+		const FTransform Transform = FTransform(FRotator(-40.0, 0.0, 0.0), FVector(-144.0, 0.0, 114.0)) * StationTransform;
 		ACameraActor* Camera = World.SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Transform);
 		UCameraComponent* View = Camera->GetCameraComponent();
-		View->SetFieldOfView(50.f);
+		View->SetFieldOfView(46.f);
 		View->bConstrainAspectRatio = false;
 
 		// Fixed exposure, so the picture does not drift as parts move.
@@ -274,7 +282,7 @@ namespace
 				continue;
 			}
 
-			const FVector2D Slot = GetTraySlot(Index).Center;
+			const FVector2D Slot = GetTraySlot(Index).Home;
 			const FTransform Transform(StationTransform.TransformPosition(FVector(Slot.X, Slot.Y, 0.0)));
 			if (AAssemblyPart* Part = World.SpawnActorDeferred<AAssemblyPart>(AAssemblyPart::StaticClass(), Transform))
 			{

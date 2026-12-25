@@ -78,7 +78,7 @@ void AAssemblyPart::BeginPlay()
 	{
 		Mesh->SetMaterial(Index, Surface);
 	}
-	HoverOverlay = AssemblyMaterials::MakeGlow(this, FColor(255, 255, 255), 0.16f, 0.6f);
+	HoverOverlay = AssemblyMaterials::MakeGlow(this, FColor(255, 255, 255), 0.09f, 0.5f);
 	HeldOverlay = AssemblyMaterials::MakeGlow(this, FColor(245, 166, 35), 0.3f, 0.9f);
 }
 
