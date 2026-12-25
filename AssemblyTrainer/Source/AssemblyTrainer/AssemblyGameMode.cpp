@@ -19,7 +19,7 @@ AAssemblyGameMode::AAssemblyGameMode()
 	HUDClass = AAssemblyHUD::StaticClass();
 	// The view is the station camera. A free pawn would turn it while dragging a part.
 	DefaultPawnClass = nullptr;
-	PartTable = TSoftObjectPtr<UDataTable>(FSoftObjectPath(TEXT("/Game/Meshes/DT_Components.DT_Components")));
+	PartTable = TSoftObjectPtr<UDataTable>(FSoftObjectPath(TEXT("/Game/Data/DT_Components.DT_Components")));
 }
 
 void AAssemblyGameMode::StartPlay()
