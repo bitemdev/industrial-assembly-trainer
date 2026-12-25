@@ -3,6 +3,12 @@
 #include "AssemblyTrainer.h"
 #include "Engine/DataTable.h"
 
+UAssemblyProcedureSubsystem::UAssemblyProcedureSubsystem()
+{
+	ProcedureTable = TSoftObjectPtr<UDataTable>(
+		FSoftObjectPath(TEXT("/Game/Data/DT_Procedure_Motor.DT_Procedure_Motor")));
+}
+
 void UAssemblyProcedureSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);

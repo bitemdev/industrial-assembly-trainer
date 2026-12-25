@@ -8,13 +8,15 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProcedureComplete);
 
-/** Owns the assembly procedure and the current step. The table path comes from DefaultGame.ini. */
+/** Owns the assembly procedure and the current step. DefaultGame.ini can override the table path. */
 UCLASS(Config = Game)
 class ASSEMBLYTRAINER_API UAssemblyProcedureSubsystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
 public:
+	UAssemblyProcedureSubsystem();
+
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 	/** Null if the procedure failed to load or is already complete. */
