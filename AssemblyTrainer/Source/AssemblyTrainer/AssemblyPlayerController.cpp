@@ -3,7 +3,6 @@
 #include "AssemblyGameMode.h"
 #include "AssemblyPart.h"
 #include "AssemblyProcedureSubsystem.h"
-#include "AssemblySocketComponent.h"
 #include "AssemblyStation.h"
 #include "AssemblyTrainer.h"
 #include "ComponentTray.h"
@@ -19,6 +18,9 @@ namespace
 {
 	/** Cursor trace length in cm. */
 	constexpr double CursorTraceDistance = 10000.0;
+
+	/** Cursor travel in pixels before a press becomes a drag. */
+	constexpr double DragThreshold = 6.0;
 }
 
 void AAssemblyPlayerController::BeginPlay()
@@ -155,16 +157,17 @@ void AAssemblyPlayerController::BeginGrab()
 		return;
 	}
 
+	// Any waiting part can be picked, right or wrong: choosing is part of what is assessed.
 	AAssemblyPart* Part = Cast<AAssemblyPart>(Hit.GetActor());
-	const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
-	const FProcedureStepRow* Step = Procedure ? Procedure->GetCurrentStep() : nullptr;
-
-	// Only the part of the current step can be picked, and only from the tray.
-	if (!Part || !Step || Part->GetState() != EAssemblyPartState::InTray
-		|| Part->GetPartId() != Step->PartId || !FindTrayOwning(*Part))
+	if (!Part || Part->GetState() != EAssemblyPartState::InTray || !FindTrayOwning(*Part))
 	{
 		return;
 	}
+
+	float MouseX = 0.f, MouseY = 0.f;
+	GetMousePosition(MouseX, MouseY);
+	GrabCursor = FVector2D(MouseX, MouseY);
+	bDragging = false;
 
 	Part->SetState(EAssemblyPartState::Held);
 	HeldPart = Part;
@@ -179,6 +182,16 @@ void AAssemblyPlayerController::UpdateHeldPart()
 		return;
 	}
 
+	if (!bDragging)
+	{
+		float MouseX = 0.f, MouseY = 0.f;
+		if (!GetMousePosition(MouseX, MouseY) || FVector2D::Distance(GrabCursor, FVector2D(MouseX, MouseY)) < DragThreshold)
+		{
+			return;
+		}
+		bDragging = true;
+	}
+
 	FVector CursorOrigin, CursorDirection;
 	if (!DeprojectMousePositionToWorld(CursorOrigin, CursorDirection))
 	{
@@ -189,19 +202,8 @@ void AAssemblyPlayerController::UpdateHeldPart()
 	// Complex traces, so a mesh imported without simple collision can still be hit.
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(HeldPartCursor), true, HeldPart);
 
-	// The active socket wins even when a placed part hides it, e.g. the shaft socket inside the housing.
-	for (TActorIterator<AAssemblyStation> It(GetWorld()); It; ++It)
-	{
-		UAssemblySocketComponent* Socket = It->GetActiveSocket();
-		FHitResult SocketHit;
-		if (Socket && Socket->LineTraceComponent(SocketHit, CursorOrigin, CursorEnd, Params))
-		{
-			HeldPart->SetActorLocation(Socket->GetComponentLocation());
-			return;
-		}
-	}
-
 	// Slide over whatever surface is under the cursor, so the part reaches the station at the right depth.
+	// No snapping to the target: that would give the answer away.
 	FHitResult Hit;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, CursorOrigin, CursorEnd, ECC_Visibility, Params))
 	{
@@ -225,18 +227,27 @@ void AAssemblyPlayerController::ReleaseHeldPart(bool bTryPlace)
 	}
 	HeldPart = nullptr;
 
-	if (bTryPlace)
+	AComponentTray* Tray = FindTrayOwning(*Part);
+
+	// Back on its own spot calls the grab off. Anywhere else is an attempt, right or wrong.
+	if (bTryPlace && bDragging && !(Tray && Tray->IsOverHome(*Part)))
 	{
-		for (TActorIterator<AAssemblyStation> It(GetWorld()); It && Part->GetState() != EAssemblyPartState::Placed; ++It)
+		bool bOverSocket = false;
+		for (TActorIterator<AAssemblyStation> It(GetWorld()); It && !bOverSocket; ++It)
 		{
-			It->TryPlacePart(*Part);
+			bOverSocket = It->TryPlacePart(*Part);
+		}
+
+		UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
+		if (!bOverSocket && Procedure)
+		{
+			Procedure->RejectPlacement(Part->GetPartId());
 		}
 	}
 
-	// Outside every socket, or rejected by the procedure: back to the tray.
 	if (Part->GetState() != EAssemblyPartState::Placed)
 	{
-		if (AComponentTray* Tray = FindTrayOwning(*Part))
+		if (Tray)
 		{
 			Tray->ReturnPart(*Part);
 		}

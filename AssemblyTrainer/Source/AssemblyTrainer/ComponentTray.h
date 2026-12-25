@@ -24,6 +24,9 @@ public:
 
 	bool OwnsPart(AAssemblyPart& Part) const;
 
+	/** True while the part is over its own starting spot, which is how a grab is called off. */
+	bool IsOverHome(const AAssemblyPart& Part) const;
+
 	/** Moves the part back to its starting transform and marks it InTray. */
 	void ReturnPart(AAssemblyPart& Part);
 

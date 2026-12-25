@@ -2,6 +2,7 @@
 
 #include "AssemblyPart.h"
 #include "AssemblyTrainer.h"
+#include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
 
 AComponentTray::AComponentTray()
@@ -32,6 +33,20 @@ void AComponentTray::BeginPlay()
 bool AComponentTray::OwnsPart(AAssemblyPart& Part) const
 {
 	return HomeTransforms.Contains(&Part);
+}
+
+bool AComponentTray::IsOverHome(const AAssemblyPart& Part) const
+{
+	const FTransform* Home = HomeTransforms.Find(const_cast<AAssemblyPart*>(&Part));
+	if (!Home)
+	{
+		return false;
+	}
+
+	// The footprint of the part, widened so small parts such as bolts are not fiddly to put back.
+	const FVector Extent = Part.GetMeshComponent()->Bounds.BoxExtent;
+	const FVector Offset = Part.GetActorLocation() - Home->GetLocation();
+	return FMath::Abs(Offset.X) <= FMath::Max(Extent.X, 4.0) && FMath::Abs(Offset.Y) <= FMath::Max(Extent.Y, 4.0);
 }
 
 void AComponentTray::ReturnPart(AAssemblyPart& Part)

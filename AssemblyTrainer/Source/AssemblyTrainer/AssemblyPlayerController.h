@@ -35,7 +35,10 @@ private:
 
 	void BeginGrab();
 	void UpdateHeldPart();
-	/** Drops the held part: tries every station when bTryPlace, otherwise (or if rejected) returns it to the tray. */
+	/**
+	 * Drops the held part. When bTryPlace, releasing it anywhere but its own tray spot is a placement attempt.
+	 * A part that is not placed returns to the tray.
+	 */
 	void ReleaseHeldPart(bool bTryPlace);
 	AComponentTray* FindTrayOwning(AAssemblyPart& Part) const;
 
@@ -53,6 +56,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<AAssemblyPart> HeldPart;
+
+	/** A press and release without movement must not count as a placement. */
+	FVector2D GrabCursor = FVector2D::ZeroVector;
+	bool bDragging = false;
 
 	/** Camera-facing plane through the part at grab time, used while the cursor is not over a surface. */
 	FVector DragPlaneOrigin = FVector::ZeroVector;

@@ -19,14 +19,12 @@ class ASSEMBLYTRAINER_API AAssemblyStation : public AActor
 public:
 	AAssemblyStation();
 
-	/** Submits the part to the procedure if it rests in a socket. False if it is outside every socket. */
+	/** Submits the part to the procedure if it is over a socket. False if it is outside every socket. */
 	bool TryPlacePart(AAssemblyPart& Part);
 
 	/** Treats every part already resting in a socket as a placement attempt. */
 	void PlaceOverlappingParts();
 
-	/** Socket of the current step, null while no session is running. */
-	UAssemblySocketComponent* GetActiveSocket() const { return ActiveSocket; }
 
 	/** Top centre of the highlighted target, for the HUD arrow. False while no socket is active. */
 	bool GetTargetPoint(FVector& OutPoint) const;

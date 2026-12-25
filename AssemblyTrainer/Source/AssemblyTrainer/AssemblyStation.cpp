@@ -71,7 +71,6 @@ void AAssemblyStation::RefreshActiveSocket()
 	for (UAssemblySocketComponent* Socket : Sockets)
 	{
 		const bool bActive = Step && Socket->SocketId == Step->TargetSocketId;
-		Socket->SetTraceable(bActive);
 		if (bActive)
 		{
 			ActiveSocket = Socket;
@@ -137,8 +136,8 @@ bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
 	int32 TargetRank = MAX_int32;
 	double TargetDistance = MAX_dbl;
 
-	// Sockets can overlap (gasket and cover are 1 cm apart), so distance alone cannot pick one.
-	// Prefer the socket the procedure expects for this part, now or later, then the nearest.
+	// Sockets stack on each other (housing, shaft, gasket and cover share one spot), so distance alone cannot
+	// pick one. Prefer the pair the procedure expects, now or later, then the active socket, then the nearest.
 	TInlineComponentArray<UAssemblySocketComponent*> Sockets(this);
 	for (const UAssemblySocketComponent* Socket : Sockets)
 	{
@@ -150,8 +149,9 @@ bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
 		const EAssemblyPlacementResult Result = Procedure->EvaluatePlacement(Part.GetPartId(), Socket->SocketId);
 		const int32 Rank = Result == EAssemblyPlacementResult::Ok ? 0
 			: Result == EAssemblyPlacementResult::WrongOrder ? 1
-			: 2;
-		const double Distance = FVector::DistSquared(Socket->GetComponentLocation(), PartLocation);
+			: Result == EAssemblyPlacementResult::WrongPart ? 2
+			: 3;
+		const double Distance = FVector::DistSquared2D(Socket->GetComponentLocation(), PartLocation);
 
 		if (Rank < TargetRank || (Rank == TargetRank && Distance < TargetDistance))
 		{

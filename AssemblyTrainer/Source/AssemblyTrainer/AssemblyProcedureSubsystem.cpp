@@ -37,7 +37,7 @@ EAssemblyPlacementResult UAssemblyProcedureSubsystem::SubmitPlacement(FName Part
 
 	if (Result != EAssemblyPlacementResult::Ok)
 	{
-		SessionErrors.Add({ StepIndex, Result, PartId, SocketId, FDateTime::UtcNow() });
+		RecordError(Result, PartId, SocketId);
 		return Result;
 	}
 
@@ -65,6 +65,22 @@ EAssemblyPlacementResult UAssemblyProcedureSubsystem::SubmitPlacement(FName Part
 		OnProcedureComplete.Broadcast();
 	}
 	return Result;
+}
+
+void UAssemblyProcedureSubsystem::RejectPlacement(FName PartId)
+{
+	if (bSessionRunning && GetCurrentStep())
+	{
+		UE_LOG(LogAssemblyTrainer, Log, TEXT("Step %d: %s released away from every socket."),
+			GetCurrentStep()->StepIndex, *PartId.ToString());
+		RecordError(EAssemblyPlacementResult::WrongPosition, PartId, NAME_None);
+	}
+}
+
+void UAssemblyProcedureSubsystem::RecordError(EAssemblyPlacementResult Result, FName PartId, FName SocketId)
+{
+	const FProcedureStepRow* Step = GetCurrentStep();
+	SessionErrors.Add({ Step ? Step->StepIndex : 0, Result, PartId, SocketId, FDateTime::UtcNow() });
 }
 
 void UAssemblyProcedureSubsystem::ResetSession()

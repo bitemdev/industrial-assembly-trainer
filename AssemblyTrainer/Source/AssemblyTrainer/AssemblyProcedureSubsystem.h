@@ -29,6 +29,9 @@ public:
 	/** Judges and logs a placement attempt. Ok advances to the next step, a rejection is recorded in the session errors. */
 	EAssemblyPlacementResult SubmitPlacement(FName PartId, FName SocketId);
 
+	/** Records a part released away from every socket. Ignored while no session is running. */
+	void RejectPlacement(FName PartId);
+
 	const TArray<FAssemblyPlacementError>& GetSessionErrors() const { return SessionErrors; }
 	const TArray<FProcedureStepRow>& GetSteps() const { return Steps; }
 
@@ -54,6 +57,7 @@ public:
 private:
 	void LoadProcedure();
 	void LogCurrentStep() const;
+	void RecordError(EAssemblyPlacementResult Result, FName PartId, FName SocketId);
 
 	UPROPERTY(Config)
 	TSoftObjectPtr<UDataTable> ProcedureTable;
