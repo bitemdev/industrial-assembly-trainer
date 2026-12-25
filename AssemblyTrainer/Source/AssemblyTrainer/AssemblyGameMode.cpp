@@ -65,10 +65,10 @@ void AAssemblyGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-bool AAssemblyGameMode::StartSession()
+bool AAssemblyGameMode::StartSession(EAssemblySessionMode Mode)
 {
 	UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
-	if (SessionState != EAssemblySessionState::Start || !Procedure || !Procedure->StartSession())
+	if (SessionState != EAssemblySessionState::Start || !Procedure || !Procedure->StartSession(Mode))
 	{
 		return false;
 	}

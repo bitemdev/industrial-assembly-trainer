@@ -8,6 +8,14 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnProcedureComplete);
 
+/** Training guides the trainee and reports errors at once. Exam gives no guidance and reports at the end. */
+UENUM(BlueprintType)
+enum class EAssemblySessionMode : uint8
+{
+	Training,
+	Exam
+};
+
 /** Owns the assembly procedure and the current step. DefaultGame.ini can override the table path. */
 UCLASS(Config = Game)
 class ASSEMBLYTRAINER_API UAssemblyProcedureSubsystem : public UGameInstanceSubsystem
@@ -38,8 +46,11 @@ public:
 	/** Clears progress, errors and timing and stops the clock. */
 	void ResetSession();
 
-	/** ResetSession, then starts the clock. False if no procedure is loaded. */
-	bool StartSession();
+	/** ResetSession, then starts the clock in the given mode. False if no procedure is loaded. */
+	bool StartSession(EAssemblySessionMode Mode);
+
+	/** Mode of the current or last session. */
+	EAssemblySessionMode GetMode() const { return SessionMode; }
 
 	bool IsSessionRunning() const { return bSessionRunning; }
 
@@ -67,6 +78,7 @@ private:
 	TArray<FProcedureStepRow> Steps;
 
 	int32 CurrentStepArrayIndex = 0;
+	EAssemblySessionMode SessionMode = EAssemblySessionMode::Training;
 
 	UPROPERTY()
 	TArray<FAssemblyPlacementError> SessionErrors;

@@ -64,7 +64,9 @@ void AAssemblyStation::PlaceOverlappingParts()
 void AAssemblyStation::RefreshActiveSocket()
 {
 	const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
-	const FProcedureStepRow* Step = Procedure && Procedure->IsSessionRunning() ? Procedure->GetCurrentStep() : nullptr;
+	// Exam gives no guidance, so it has no active socket to highlight.
+	const bool bGuided = Procedure && Procedure->IsSessionRunning() && Procedure->GetMode() == EAssemblySessionMode::Training;
+	const FProcedureStepRow* Step = bGuided ? Procedure->GetCurrentStep() : nullptr;
 
 	ActiveSocket = nullptr;
 	TInlineComponentArray<UAssemblySocketComponent*> Sockets(this);

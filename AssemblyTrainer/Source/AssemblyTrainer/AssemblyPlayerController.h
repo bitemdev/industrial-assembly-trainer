@@ -11,7 +11,7 @@ class UInputMappingContext;
 
 /**
  * Desktop input and mouse grab. Actions and mapping are built at runtime, so no input assets are needed:
- * Interact = left mouse or E, Cancel = Esc, Restart = R.
+ * Interact = left mouse or E, Cancel = Esc, Restart = R, Training = 1, Exam = 2.
  */
 UCLASS()
 class ASSEMBLYTRAINER_API AAssemblyPlayerController : public APlayerController
@@ -32,6 +32,8 @@ private:
 	void InteractReleased();
 	void Cancel();
 	void Restart();
+	void StartTraining();
+	void StartExam();
 
 	void BeginGrab();
 	void UpdateHeldPart();
@@ -53,6 +55,12 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> RestartAction;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> TrainingAction;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> ExamAction;
 
 	UPROPERTY(Transient)
 	TObjectPtr<AAssemblyPart> HeldPart;

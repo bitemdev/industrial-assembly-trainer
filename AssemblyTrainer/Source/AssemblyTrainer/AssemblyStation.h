@@ -8,7 +8,8 @@ class AAssemblyPart;
 class UAssemblySocketComponent;
 
 /**
- * Work station holding one socket per procedure step, with a ghost of the expected part in the active one. 
+ * Work station holding one socket per procedure step. In Training it shows a ghost of the expected part in the
+ * active one.
  * The actor origin is the base of the motor housing.
  */
 UCLASS()
@@ -24,7 +25,6 @@ public:
 
 	/** Treats every part already resting in a socket as a placement attempt. */
 	void PlaceOverlappingParts();
-
 
 	/** Top centre of the highlighted target, for the HUD arrow. False while no socket is active. */
 	bool GetTargetPoint(FVector& OutPoint) const;

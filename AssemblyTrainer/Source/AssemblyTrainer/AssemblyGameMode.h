@@ -6,6 +6,7 @@
 
 class UAssemblyProcedureSubsystem;
 class UDataTable;
+enum class EAssemblySessionMode : uint8;
 
 UENUM(BlueprintType)
 enum class EAssemblySessionState : uint8
@@ -31,7 +32,7 @@ public:
 	EAssemblySessionState GetSessionState() const { return SessionState; }
 
 	/** Start -> Running. False if the state is not Start or no procedure is loaded. */
-	bool StartSession();
+	bool StartSession(EAssemblySessionMode Mode);
 
 	/** Reloads the current level. The session returns to Start with every part back in the tray. */
 	void RestartSession();

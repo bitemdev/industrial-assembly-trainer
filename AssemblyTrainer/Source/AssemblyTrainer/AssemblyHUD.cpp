@@ -57,6 +57,11 @@ void AAssemblyHUD::UpdateErrorFlash(const UAssemblyProcedureSubsystem& Procedure
 	}
 	LastErrorCount = Errors.Num();
 
+	if (Procedure.GetMode() == EAssemblySessionMode::Exam)
+	{
+		return;
+	}
+
 	const float Age = Now - ErrorFlashStartTime;
 	if (Errors.IsEmpty() || Age >= ErrorFlashSeconds)
 	{
@@ -77,7 +82,7 @@ void AAssemblyHUD::DrawStartScreen(const UAssemblyProcedureSubsystem& Procedure)
 	DrawCentered(TEXT("Industrial Assembly Trainer"), MidY, FLinearColor::White, 3.f);
 	if (Procedure.GetStepCount() > 0)
 	{
-		DrawCentered(TEXT("Click or press E to start"), MidY + 70.f, FLinearColor::Yellow, 2.f);
+		DrawCentered(TEXT("Press 1 for Training or 2 for Exam"), MidY + 70.f, FLinearColor::Yellow, 2.f);
 	}
 	else
 	{
@@ -88,14 +93,21 @@ void AAssemblyHUD::DrawStartScreen(const UAssemblyProcedureSubsystem& Procedure)
 
 void AAssemblyHUD::DrawRunning(const UAssemblyProcedureSubsystem& Procedure)
 {
+	const bool bExam = Procedure.GetMode() == EAssemblySessionMode::Exam;
 	const FProcedureStepRow* Step = Procedure.GetCurrentStep();
 	if (Step)
 	{
 		DrawCentered(FString::Printf(TEXT("Step %d of %d"), Step->StepIndex, Procedure.GetStepCount()), 30.f, FLinearColor::Yellow, 1.5f);
-		DrawCentered(Step->InstructionText.ToString(), 70.f, FLinearColor::White, 1.5f);
+		if (!bExam)
+		{
+			DrawCentered(Step->InstructionText.ToString(), 70.f, FLinearColor::White, 1.5f);
+		}
 	}
 	DrawText(FString::Printf(TEXT("Time %s"), *FormatSeconds(Procedure.GetSessionSeconds())), FLinearColor::White, 30.f, 30.f, nullptr, 1.5f);
-	DrawText(FString::Printf(TEXT("Errors %d"), Procedure.GetSessionErrors().Num()), FLinearColor::White, 30.f, 60.f, nullptr, 1.5f);
+	if (!bExam)
+	{
+		DrawText(FString::Printf(TEXT("Errors %d"), Procedure.GetSessionErrors().Num()), FLinearColor::White, 30.f, 60.f, nullptr, 1.5f);
+	}
 }
 
 void AAssemblyHUD::DrawTargetArrow()

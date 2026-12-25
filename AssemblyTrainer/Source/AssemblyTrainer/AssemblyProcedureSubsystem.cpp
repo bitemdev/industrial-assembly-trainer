@@ -92,9 +92,10 @@ void UAssemblyProcedureSubsystem::ResetSession()
 	SessionTotalSeconds = 0.0;
 }
 
-bool UAssemblyProcedureSubsystem::StartSession()
+bool UAssemblyProcedureSubsystem::StartSession(EAssemblySessionMode Mode)
 {
 	ResetSession();
+	SessionMode = Mode;
 	if (Steps.IsEmpty())
 	{
 		UE_LOG(LogAssemblyTrainer, Error, TEXT("Cannot start a session: no procedure loaded."));

@@ -59,11 +59,16 @@ void AAssemblyPlayerController::CreateInputAssets()
 	CancelAction = NewObject<UInputAction>(this, TEXT("IA_Cancel"));
 	RestartAction = NewObject<UInputAction>(this, TEXT("IA_Restart"));
 
+	TrainingAction = NewObject<UInputAction>(this, TEXT("IA_Training"));
+	ExamAction = NewObject<UInputAction>(this, TEXT("IA_Exam"));
+
 	DesktopMappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Desktop"));
 	DesktopMappingContext->MapKey(InteractAction, EKeys::LeftMouseButton);
 	DesktopMappingContext->MapKey(InteractAction, EKeys::E);
 	DesktopMappingContext->MapKey(CancelAction, EKeys::Escape);
 	DesktopMappingContext->MapKey(RestartAction, EKeys::R);
+	DesktopMappingContext->MapKey(TrainingAction, EKeys::One);
+	DesktopMappingContext->MapKey(ExamAction, EKeys::Two);
 }
 
 void AAssemblyPlayerController::SetupInputComponent()
@@ -78,6 +83,8 @@ void AAssemblyPlayerController::SetupInputComponent()
 	EnhancedInput->BindAction(InteractAction, ETriggerEvent::Completed, this, &ThisClass::InteractReleased);
 	EnhancedInput->BindAction(CancelAction, ETriggerEvent::Started, this, &ThisClass::Cancel);
 	EnhancedInput->BindAction(RestartAction, ETriggerEvent::Started, this, &ThisClass::Restart);
+	EnhancedInput->BindAction(TrainingAction, ETriggerEvent::Started, this, &ThisClass::StartTraining);
+	EnhancedInput->BindAction(ExamAction, ETriggerEvent::Started, this, &ThisClass::StartExam);
 }
 
 void AAssemblyPlayerController::PlayerTick(float DeltaTime)
@@ -97,16 +104,25 @@ void AAssemblyPlayerController::Interact()
 		return;
 	}
 
-	switch (GameMode->GetSessionState())
+	if (GameMode->GetSessionState() == EAssemblySessionState::Running)
 	{
-	case EAssemblySessionState::Start:
-		GameMode->StartSession();
-		break;
-	case EAssemblySessionState::Running:
 		BeginGrab();
-		break;
-	default:
-		break;
+	}
+}
+
+void AAssemblyPlayerController::StartTraining()
+{
+	if (AAssemblyGameMode* GameMode = GetWorld()->GetAuthGameMode<AAssemblyGameMode>())
+	{
+		GameMode->StartSession(EAssemblySessionMode::Training);
+	}
+}
+
+void AAssemblyPlayerController::StartExam()
+{
+	if (AAssemblyGameMode* GameMode = GetWorld()->GetAuthGameMode<AAssemblyGameMode>())
+	{
+		GameMode->StartSession(EAssemblySessionMode::Exam);
 	}
 }
 

@@ -44,6 +44,7 @@ FString SessionMetrics::Write(const UAssemblyProcedureSubsystem& Procedure, floa
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("SessionId"), FGuid::NewGuid().ToString(EGuidFormats::DigitsWithHyphensLower));
 	Root->SetStringField(TEXT("StartedUtc"), Started.ToIso8601());
+	Root->SetStringField(TEXT("Mode"), StaticEnum<EAssemblySessionMode>()->GetNameStringByValue(static_cast<int64>(Procedure.GetMode())));
 	Root->SetNumberField(TEXT("TotalSeconds"), Procedure.GetSessionSeconds());
 	Root->SetNumberField(TEXT("Score"), Score);
 	Root->SetArrayField(TEXT("Steps"), StepsJson);
