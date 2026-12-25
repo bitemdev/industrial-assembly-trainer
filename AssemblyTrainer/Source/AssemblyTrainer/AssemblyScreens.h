@@ -38,6 +38,7 @@ private:
 	const UAssemblyProcedureSubsystem* GetProcedure() const;
 	bool IsExam() const;
 
+	int32 PaintSlotLabels(const FGeometry& Geometry, FSlateWindowElementList& OutDrawElements, int32 LayerId, float PixelsPerUnit) const;
 	int32 PaintTargetArrow(const FGeometry& Geometry, FSlateWindowElementList& OutDrawElements, int32 LayerId, float PixelsPerUnit) const;
 
 	TWeakObjectPtr<AAssemblyPlayerController> Player;

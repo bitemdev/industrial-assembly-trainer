@@ -12,7 +12,6 @@
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "SessionMetrics.h"
-#include "UObject/ConstructorHelpers.h"
 
 AAssemblyGameMode::AAssemblyGameMode()
 {
@@ -21,10 +20,6 @@ AAssemblyGameMode::AAssemblyGameMode()
 	// The view is the station camera. A free pawn would turn it while dragging a part.
 	DefaultPawnClass = nullptr;
 	PartTable = TSoftObjectPtr<UDataTable>(FSoftObjectPath(TEXT("/Game/Meshes/DT_Components.DT_Components")));
-
-	// A constructor reference also gets the engine mesh cooked.
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	BoxMesh = CubeFinder.Object;
 }
 
 void AAssemblyGameMode::StartPlay()
@@ -34,7 +29,7 @@ void AAssemblyGameMode::StartPlay()
 	{
 		UE_LOG(LogAssemblyTrainer, Error, TEXT("Part table '%s' is missing, so no parts were spawned."), *PartTable.ToString());
 	}
-	ACameraActor* Camera = AssemblySceneSetup::SpawnMissing(*GetWorld(), Table, BoxMesh);
+	ACameraActor* Camera = AssemblySceneSetup::SpawnMissing(*GetWorld(), Table);
 
 	Super::StartPlay();
 

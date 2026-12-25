@@ -1,17 +1,17 @@
 #include "AssemblyStation.h"
 
+#include "AssemblyMaterials.h"
 #include "AssemblyPart.h"
 #include "AssemblyProcedureSubsystem.h"
 #include "AssemblySocketComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
-#include "Materials/MaterialInterface.h"
-#include "UObject/ConstructorHelpers.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 AAssemblyStation::AAssemblyStation()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 
@@ -22,9 +22,6 @@ AAssemblyStation::AAssemblyStation()
 	Ghost->SetVisibility(false);
 	// Nanite cannot draw translucent materials.
 	Ghost->bForceDisableNanite = true;
-
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> GhostFinder(TEXT("/Game/Materials/M_Ghost.M_Ghost"));
-	GhostMaterial = GhostFinder.Object;
 
 	// Base of each part in cm, from the slot table in roadmap.md (which lists the centres).
 	AddDefaultSocket(TEXT("socket_housing"), FVector(0.f, 0.f, 0.f));
@@ -48,7 +45,20 @@ void AAssemblyStation::AddDefaultSocket(FName SocketId, const FVector& Location)
 void AAssemblyStation::BeginPlay()
 {
 	Super::BeginPlay();
+	GhostMaterial = AssemblyMaterials::MakeGlow(this, FColor(245, 166, 35), 0.45f, 1.2f);
 	PlaceOverlappingParts();
+}
+
+void AAssemblyStation::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	if (ActiveSocket && GhostMaterial)
+	{
+		const float Pulse = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 4.f);
+		GhostMaterial->SetScalarParameterValue(TEXT("Alpha"), 0.35f + 0.3f * Pulse);
+		GhostMaterial->SetScalarParameterValue(TEXT("Glow"), 0.8f + 1.2f * Pulse);
+	}
 }
 
 void AAssemblyStation::PlaceOverlappingParts()
@@ -105,7 +115,8 @@ void AAssemblyStation::RefreshGhost(FName PartId)
 			Ghost->SetMaterial(Index, GhostMaterial);
 		}
 		Ghost->SetWorldLocation(ActiveSocket->GetComponentLocation() + PartMesh->GetRelativeLocation());
-		Ghost->SetWorldScale3D(PartMesh->GetRelativeScale3D());
+		// Slightly oversized, so it does not fight with surfaces it shares.
+		Ghost->SetWorldScale3D(PartMesh->GetRelativeScale3D() * 1.03);
 		Ghost->SetVisibility(true);
 		return;
 	}

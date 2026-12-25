@@ -13,6 +13,14 @@ enum class EAssemblyPartState : uint8
 	Placed
 };
 
+/** How the cursor is treating a part. */
+enum class EAssemblyHighlight : uint8
+{
+	None,
+	Hover,
+	Held
+};
+
 /** A physical part to assemble. Mesh, scale and mass come from PartRow, so no Blueprint subclass is needed. */
 UCLASS()
 class ASSEMBLYTRAINER_API AAssemblyPart : public AActor
@@ -29,6 +37,10 @@ public:
 
 	const UStaticMeshComponent* GetMeshComponent() const { return Mesh; }
 	FName GetPartId() const { return PartRow.RowName; }
+	/** Name from the parts table in sentence case, e.g. "Motor housing". */
+	const FText& GetDisplayName() const { return DisplayName; }
+	/** Glow over the mesh, and a small lift while held. The actor itself does not move. */
+	void SetHighlight(EAssemblyHighlight Highlight);
 	float GetMassKg() const { return MassKg; }
 	EAssemblyPartState GetState() const { return State; }
 	void SetState(EAssemblyPartState NewState) { State = NewState; }
@@ -54,4 +66,15 @@ protected:
 
 private:
 	void ApplyPartRow();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> HoverOverlay;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> HeldOverlay;
+
+	FText DisplayName;
+
+	/** Lifts the mesh so the actor origin is its base. */
+	FVector BaseOffset = FVector::ZeroVector;
 };

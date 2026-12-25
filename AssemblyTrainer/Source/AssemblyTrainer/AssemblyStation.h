@@ -6,6 +6,7 @@
 
 class AAssemblyPart;
 class UAssemblySocketComponent;
+class UMaterialInstanceDynamic;
 
 /**
  * Work station holding one socket per procedure step. In Training it shows a ghost of the expected part in the
@@ -19,6 +20,9 @@ class ASSEMBLYTRAINER_API AAssemblyStation : public AActor
 
 public:
 	AAssemblyStation();
+
+	/** Pulses the highlighted target. */
+	virtual void Tick(float DeltaSeconds) override;
 
 	/** Submits the part to the procedure if it is over a socket. False if it is outside every socket. */
 	bool TryPlacePart(AAssemblyPart& Part);
@@ -43,6 +47,6 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Feedback")
 	TObjectPtr<UStaticMeshComponent> Ghost;
 
-	UPROPERTY(VisibleAnywhere, Category = "Feedback")
-	TObjectPtr<UMaterialInterface> GhostMaterial;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> GhostMaterial;
 };

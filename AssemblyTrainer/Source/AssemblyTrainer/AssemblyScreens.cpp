@@ -5,10 +5,13 @@
 #include "AssemblyProcedureSubsystem.h"
 #include "AssemblyStation.h"
 #include "AssemblyUIStyle.h"
+#include "ComponentTray.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "EngineUtils.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Widgets/Images/SImage.h"
@@ -728,6 +731,7 @@ int32 SAssemblyScreens::OnPaint(const FPaintArgs& Args, const FGeometry& Allotte
 	{
 		const FGeometry Scaled = AllottedGeometry.MakeChild(
 			FVector2f(AllottedGeometry.GetLocalSize()) / LayoutScale, FSlateLayoutTransform(LayoutScale));
+		LayerId = PaintSlotLabels(Scaled, OutDrawElements, LayerId, PixelScale);
 		LayerId = PaintTargetArrow(Scaled, OutDrawElements, LayerId, PixelScale);
 
 		// A brief red frame around the view marks an error. It is never triggered in an exam.
@@ -755,6 +759,44 @@ int32 SAssemblyScreens::OnPaint(const FPaintArgs& Args, const FGeometry& Allotte
 	}
 
 	return SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId + 1, InWidgetStyle, bParentEnabled);
+}
+
+int32 SAssemblyScreens::PaintSlotLabels(const FGeometry& Geometry, FSlateWindowElementList& OutDrawElements, int32 LayerId,
+	float PixelsPerUnit) const
+{
+	const AAssemblyPlayerController* Controller = Player.Get();
+	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	const FSlateFontInfo LabelFont = Font(10, true, 40);
+	static const FSlateRoundedBoxBrush Pill(Panel, 4.f, Hairline, 1.f);
+
+	TArray<TPair<FVector, FText>> Labels;
+	for (TActorIterator<AComponentTray> It(Controller->GetWorld()); It; ++It)
+	{
+		It->GetSlotLabels(Labels);
+	}
+
+	const int32 BoxLayer = ++LayerId;
+	const int32 TextLayer = ++LayerId;
+	for (const TPair<FVector, FText>& SlotLabel : Labels)
+	{
+		FVector2D Screen;
+		if (!Controller->ProjectWorldLocationToScreen(SlotLabel.Key, Screen, true))
+		{
+			continue;
+		}
+
+		const FVector2f TextSize = FVector2f(Measure->Measure(SlotLabel.Value, LabelFont));
+		const FVector2f Padding(Space, 2.f);
+		const FVector2f Size = TextSize + Padding * 2.f;
+		const FVector2f Position = FVector2f(Screen) / PixelsPerUnit - FVector2f(Size.X * 0.5f, 0.f);
+
+		FSlateDrawElement::MakeBox(OutDrawElements, BoxLayer,
+			Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Position)), &Pill, ESlateDrawEffect::None, Panel);
+		FSlateDrawElement::MakeText(OutDrawElements, TextLayer,
+			Geometry.ToPaintGeometry(TextSize, FSlateLayoutTransform(Position + Padding)), SlotLabel.Value, LabelFont,
+			ESlateDrawEffect::None, TextPrimary);
+	}
+	return LayerId;
 }
 
 int32 SAssemblyScreens::PaintTargetArrow(const FGeometry& Geometry, FSlateWindowElementList& OutDrawElements, int32 LayerId,

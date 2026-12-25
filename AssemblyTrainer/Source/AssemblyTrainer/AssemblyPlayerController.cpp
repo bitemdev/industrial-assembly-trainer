@@ -96,6 +96,7 @@ void AAssemblyPlayerController::SetupInputComponent()
 void AAssemblyPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+	UpdateHover();
 	UpdateHeldPart();
 }
 
@@ -192,6 +193,41 @@ AComponentTray* AAssemblyPlayerController::FindTrayOwning(AAssemblyPart& Part) c
 	return nullptr;
 }
 
+AAssemblyPart* AAssemblyPlayerController::FindPartUnderCursor() const
+{
+	FHitResult Hit;
+	if (!GetHitResultUnderCursor(ECC_Visibility, true, Hit))
+	{
+		return nullptr;
+	}
+
+	// Any waiting part can be picked, right or wrong: choosing is part of what is assessed.
+	AAssemblyPart* Part = Cast<AAssemblyPart>(Hit.GetActor());
+	return Part && Part->GetState() == EAssemblyPartState::InTray && FindTrayOwning(*Part) ? Part : nullptr;
+}
+
+void AAssemblyPlayerController::UpdateHover()
+{
+	const AAssemblyGameMode* GameMode = GetWorld()->GetAuthGameMode<AAssemblyGameMode>();
+	const bool bCanPick = !HeldPart && GameMode && GameMode->GetSessionState() == EAssemblySessionState::Running && !IsInMenu();
+	AAssemblyPart* Part = bCanPick ? FindPartUnderCursor() : nullptr;
+	if (Part == HoveredPart)
+	{
+		return;
+	}
+
+	// The held part keeps its own highlight.
+	if (HoveredPart && HoveredPart != HeldPart)
+	{
+		HoveredPart->SetHighlight(EAssemblyHighlight::None);
+	}
+	HoveredPart = Part;
+	if (HoveredPart)
+	{
+		HoveredPart->SetHighlight(EAssemblyHighlight::Hover);
+	}
+}
+
 void AAssemblyPlayerController::BeginGrab()
 {
 	if (HeldPart)
@@ -199,15 +235,8 @@ void AAssemblyPlayerController::BeginGrab()
 		return;
 	}
 
-	FHitResult Hit;
-	if (!GetHitResultUnderCursor(ECC_Visibility, true, Hit))
-	{
-		return;
-	}
-
-	// Any waiting part can be picked, right or wrong: choosing is part of what is assessed.
-	AAssemblyPart* Part = Cast<AAssemblyPart>(Hit.GetActor());
-	if (!Part || Part->GetState() != EAssemblyPartState::InTray || !FindTrayOwning(*Part))
+	AAssemblyPart* Part = FindPartUnderCursor();
+	if (!Part)
 	{
 		return;
 	}
@@ -218,6 +247,8 @@ void AAssemblyPlayerController::BeginGrab()
 	bDragging = false;
 
 	Part->SetState(EAssemblyPartState::Held);
+	Part->SetHighlight(EAssemblyHighlight::Held);
+	HoveredPart = nullptr;
 	HeldPart = Part;
 	DragPlaneOrigin = Part->GetActorLocation();
 	DragPlaneNormal = PlayerCameraManager->GetCameraRotation().Vector();
@@ -274,6 +305,8 @@ void AAssemblyPlayerController::ReleaseHeldPart(bool bTryPlace)
 		return;
 	}
 	HeldPart = nullptr;
+	// Also lowers it again before it is judged or returned.
+	Part->SetHighlight(EAssemblyHighlight::None);
 
 	AComponentTray* Tray = FindTrayOwning(*Part);
 

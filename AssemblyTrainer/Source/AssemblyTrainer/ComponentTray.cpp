@@ -68,3 +68,36 @@ void AComponentTray::ReturnAll()
 		}
 	}
 }
+
+void AComponentTray::GetSlotLabels(TArray<TPair<FVector, FText>>& OutLabels) const
+{
+	struct FGroup
+	{
+		FBox Area = FBox(ForceInit);
+		FText Name;
+		int32 Count = 0;
+	};
+	TMap<FName, FGroup> Groups;
+
+	for (const TPair<TWeakObjectPtr<AAssemblyPart>, FTransform>& Home : HomeTransforms)
+	{
+		if (const AAssemblyPart* Part = Home.Key.Get())
+		{
+			const FVector Extent = Part->GetMeshComponent()->Bounds.BoxExtent;
+			const FVector Location = Home.Value.GetLocation();
+			FGroup& Group = Groups.FindOrAdd(Part->GetPartId());
+			Group.Area += FBox(Location - FVector(Extent.X, Extent.Y, 0.0), Location + FVector(Extent.X, Extent.Y, 0.0));
+			Group.Name = Part->GetDisplayName();
+			++Group.Count;
+		}
+	}
+
+	for (const TPair<FName, FGroup>& Group : Groups)
+	{
+		// The camera looks along +X, so the smallest X is the near edge.
+		const FVector Point(Group.Value.Area.Min.X - 3.0, Group.Value.Area.GetCenter().Y, Group.Value.Area.Min.Z);
+		OutLabels.Emplace(Point, Group.Value.Count > 1
+			? FText::FromString(FString::Printf(TEXT("%s \u00D7%d"), *Group.Value.Name.ToString(), Group.Value.Count))
+			: Group.Value.Name);
+	}
+}

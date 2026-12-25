@@ -49,6 +49,8 @@ private:
 	void StartExam();
 
 	void BeginGrab();
+	/** Highlights the waiting part under the cursor. */
+	void UpdateHover();
 	void UpdateHeldPart();
 	/**
 	 * Drops the held part. When bTryPlace, releasing it anywhere but its own tray spot is a placement attempt.
@@ -56,6 +58,8 @@ private:
 	 */
 	void ReleaseHeldPart(bool bTryPlace);
 	AComponentTray* FindTrayOwning(AAssemblyPart& Part) const;
+	/** The part under the cursor if it can be picked up, otherwise null. */
+	AAssemblyPart* FindPartUnderCursor() const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> DesktopMappingContext;
@@ -80,6 +84,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<AAssemblyPart> HeldPart;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AAssemblyPart> HoveredPart;
 
 	/** A press and release without movement must not count as a placement. */
 	FVector2D GrabCursor = FVector2D::ZeroVector;

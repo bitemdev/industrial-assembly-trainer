@@ -62,10 +62,6 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Tray")
 	TSoftObjectPtr<UDataTable> PartTable;
 
-	/** Engine cube used for the spawned floor and workbench. */
-	UPROPERTY()
-	TObjectPtr<UStaticMesh> BoxMesh;
-
 	UPROPERTY(EditDefaultsOnly, Category = "Score")
 	float BaseScore = 100.f;
 

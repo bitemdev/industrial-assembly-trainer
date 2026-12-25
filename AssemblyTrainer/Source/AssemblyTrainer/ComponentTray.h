@@ -33,6 +33,12 @@ public:
 	/** ReturnPart for every adopted part, placed ones included. */
 	void ReturnAll();
 
+	/**
+	 * One caption per kind of part, e.g. "Bolt x4", just in front of where those parts wait.
+	 * The points are on the tray and do not move when parts leave it.
+	 */
+	void GetSlotLabels(TArray<TPair<FVector, FText>>& OutLabels) const;
+
 protected:
 	virtual void BeginPlay() override;
 
