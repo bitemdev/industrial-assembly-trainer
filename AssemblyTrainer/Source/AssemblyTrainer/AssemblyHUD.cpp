@@ -2,9 +2,11 @@
 
 #include "AssemblyGameMode.h"
 #include "AssemblyProcedureSubsystem.h"
+#include "AssemblyStation.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "EngineUtils.h"
 
 namespace
 {
@@ -29,10 +31,11 @@ void AAssemblyHUD::DrawHUD()
 	switch (GameMode->GetSessionState())
 	{
 	case EAssemblySessionState::Start:
-		DrawStartScreen();
+		DrawStartScreen(*Procedure);
 		break;
 	case EAssemblySessionState::Running:
 		DrawRunning(*Procedure);
+		DrawTargetArrow();
 		break;
 	case EAssemblySessionState::Results:
 		DrawResults(*Procedure, GameMode->GetScore(), GameMode->GetMetricsPath());
@@ -67,12 +70,19 @@ void AAssemblyHUD::UpdateErrorFlash(const UAssemblyProcedureSubsystem& Procedure
 	DrawCentered(ErrorName, Canvas->ClipY * 0.5f, FLinearColor(1.f, 1.f, 1.f, Alpha), 2.f);
 }
 
-void AAssemblyHUD::DrawStartScreen()
+void AAssemblyHUD::DrawStartScreen(const UAssemblyProcedureSubsystem& Procedure)
 {
 	DrawDim(0.7f);
 	const float MidY = Canvas->ClipY * 0.4f;
 	DrawCentered(TEXT("Industrial Assembly Trainer"), MidY, FLinearColor::White, 3.f);
-	DrawCentered(TEXT("Click or press E to start"), MidY + 70.f, FLinearColor::Yellow, 2.f);
+	if (Procedure.GetStepCount() > 0)
+	{
+		DrawCentered(TEXT("Click or press E to start"), MidY + 70.f, FLinearColor::Yellow, 2.f);
+	}
+	else
+	{
+		DrawCentered(TEXT("No procedure loaded. Check the procedure Data Table and the log."), MidY + 70.f, FLinearColor::Red, 1.5f);
+	}
 	DrawCentered(TEXT("Hold the mouse on the part to move it | Esc: put back | R: restart"), MidY + 120.f, FLinearColor::Gray);
 }
 
@@ -86,6 +96,30 @@ void AAssemblyHUD::DrawRunning(const UAssemblyProcedureSubsystem& Procedure)
 	}
 	DrawText(FString::Printf(TEXT("Time %s"), *FormatSeconds(Procedure.GetSessionSeconds())), FLinearColor::White, 30.f, 30.f, nullptr, 1.5f);
 	DrawText(FString::Printf(TEXT("Errors %d"), Procedure.GetSessionErrors().Num()), FLinearColor::White, 30.f, 60.f, nullptr, 1.5f);
+}
+
+void AAssemblyHUD::DrawTargetArrow()
+{
+	// Drawn on the canvas so it stays visible when the target is inside another part.
+	for (TActorIterator<AAssemblyStation> It(GetWorld()); It; ++It)
+	{
+		FVector Target;
+		if (!It->GetTargetPoint(Target))
+		{
+			continue;
+		}
+		const FVector Screen = Project(Target);
+		if (Screen.Z <= 0.0)
+		{
+			continue;
+		}
+
+		const float X = Screen.X;
+		const float TipY = Screen.Y - 10.f;
+		DrawLine(X, TipY - 70.f, X, TipY, FLinearColor::Yellow, 6.f);
+		DrawLine(X - 18.f, TipY - 22.f, X, TipY, FLinearColor::Yellow, 6.f);
+		DrawLine(X + 18.f, TipY - 22.f, X, TipY, FLinearColor::Yellow, 6.f);
+	}
 }
 
 void AAssemblyHUD::DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score, const FString& MetricsPath)

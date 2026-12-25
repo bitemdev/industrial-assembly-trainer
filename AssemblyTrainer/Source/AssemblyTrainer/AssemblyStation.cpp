@@ -3,8 +3,11 @@
 #include "AssemblyPart.h"
 #include "AssemblyProcedureSubsystem.h"
 #include "AssemblySocketComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/ConstructorHelpers.h"
 
 AAssemblyStation::AAssemblyStation()
 {
@@ -12,15 +15,26 @@ AAssemblyStation::AAssemblyStation()
 
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 
-	// Starting offsets in cm for the placeholder sizes in the roadmap. Tune them in the Blueprint.
+	Ghost = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ghost"));
+	Ghost->SetupAttachment(GetRootComponent());
+	Ghost->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Ghost->SetCastShadow(false);
+	Ghost->SetVisibility(false);
+	// Nanite cannot draw translucent materials.
+	Ghost->bForceDisableNanite = true;
+
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> GhostFinder(TEXT("/Game/Materials/M_Ghost.M_Ghost"));
+	GhostMaterial = GhostFinder.Object;
+
+	// Base of each part in cm, from the slot table in roadmap.md (which lists the centres).
 	AddDefaultSocket(TEXT("socket_housing"), FVector(0.f, 0.f, 0.f));
-	AddDefaultSocket(TEXT("socket_shaft"), FVector(0.f, 0.f, 1.f));
-	AddDefaultSocket(TEXT("socket_gasket"), FVector(0.f, 0.f, 10.f));
-	AddDefaultSocket(TEXT("socket_cover"), FVector(0.f, 0.f, 10.2f));
-	AddDefaultSocket(TEXT("socket_bolt_01"), FVector(5.5f, 5.5f, 9.2f));
-	AddDefaultSocket(TEXT("socket_bolt_02"), FVector(-5.5f, -5.5f, 9.2f));
-	AddDefaultSocket(TEXT("socket_bolt_03"), FVector(5.5f, -5.5f, 9.2f));
-	AddDefaultSocket(TEXT("socket_bolt_04"), FVector(-5.5f, 5.5f, 9.2f));
+	AddDefaultSocket(TEXT("socket_shaft"), FVector(0.f, 0.f, 0.f));
+	AddDefaultSocket(TEXT("socket_gasket"), FVector(0.f, 0.f, 12.f));
+	AddDefaultSocket(TEXT("socket_cover"), FVector(0.f, 0.f, 13.f));
+	AddDefaultSocket(TEXT("socket_bolt_01"), FVector(12.f, 7.f, 15.f));
+	AddDefaultSocket(TEXT("socket_bolt_02"), FVector(-12.f, 7.f, 15.f));
+	AddDefaultSocket(TEXT("socket_bolt_03"), FVector(-12.f, -7.f, 15.f));
+	AddDefaultSocket(TEXT("socket_bolt_04"), FVector(12.f, -7.f, 15.f));
 }
 
 void AAssemblyStation::AddDefaultSocket(FName SocketId, const FVector& Location)
@@ -63,6 +77,50 @@ void AAssemblyStation::RefreshActiveSocket()
 			ActiveSocket = Socket;
 		}
 	}
+	RefreshGhost(ActiveSocket ? Step->PartId : NAME_None);
+}
+
+void AAssemblyStation::RefreshGhost(FName PartId)
+{
+	Ghost->SetVisibility(false);
+	Ghost->SetStaticMesh(nullptr);
+	if (PartId.IsNone())
+	{
+		return;
+	}
+
+	// Any part with this id has the mesh, scale and pivot offset the placed one will have.
+	for (TActorIterator<AAssemblyPart> It(GetWorld()); It; ++It)
+	{
+		const UStaticMeshComponent* PartMesh = It->GetMeshComponent();
+		if (It->GetPartId() != PartId || !PartMesh->GetStaticMesh())
+		{
+			continue;
+		}
+
+		Ghost->SetStaticMesh(PartMesh->GetStaticMesh());
+		for (int32 Index = 0; Index < Ghost->GetNumMaterials(); ++Index)
+		{
+			Ghost->SetMaterial(Index, GhostMaterial);
+		}
+		Ghost->SetWorldLocation(ActiveSocket->GetComponentLocation() + PartMesh->GetRelativeLocation());
+		Ghost->SetWorldScale3D(PartMesh->GetRelativeScale3D());
+		Ghost->SetVisibility(true);
+		return;
+	}
+}
+
+bool AAssemblyStation::GetTargetPoint(FVector& OutPoint) const
+{
+	if (!ActiveSocket)
+	{
+		return false;
+	}
+
+	OutPoint = Ghost->GetStaticMesh()
+		? Ghost->Bounds.Origin + FVector(0.0, 0.0, Ghost->Bounds.BoxExtent.Z)
+		: ActiveSocket->GetComponentLocation();
+	return true;
 }
 
 bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
@@ -79,7 +137,7 @@ bool AAssemblyStation::TryPlacePart(AAssemblyPart& Part)
 	int32 TargetRank = MAX_int32;
 	double TargetDistance = MAX_dbl;
 
-	// Sockets can overlap (gasket and cover are 2 mm apart), so distance alone cannot pick one.
+	// Sockets can overlap (gasket and cover are 1 cm apart), so distance alone cannot pick one.
 	// Prefer the socket the procedure expects for this part, now or later, then the nearest.
 	TInlineComponentArray<UAssemblySocketComponent*> Sockets(this);
 	for (const UAssemblySocketComponent* Socket : Sockets)

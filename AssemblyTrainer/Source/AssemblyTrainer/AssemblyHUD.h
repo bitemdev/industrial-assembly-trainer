@@ -6,7 +6,7 @@
 
 class UAssemblyProcedureSubsystem;
 
-/** Canvas HUD: start screen, step prompt with timer and error counter, error flash, results screen. */
+/** Canvas HUD: start screen, step prompt with timer and error counter, arrow over the target, error flash, results screen. */
 UCLASS()
 class ASSEMBLYTRAINER_API AAssemblyHUD : public AHUD
 {
@@ -17,7 +17,8 @@ public:
 
 private:
 	void UpdateErrorFlash(const UAssemblyProcedureSubsystem& Procedure);
-	void DrawStartScreen();
+	void DrawStartScreen(const UAssemblyProcedureSubsystem& Procedure);
+	void DrawTargetArrow();
 	void DrawRunning(const UAssemblyProcedureSubsystem& Procedure);
 	void DrawResults(const UAssemblyProcedureSubsystem& Procedure, float Score, const FString& MetricsPath);
 

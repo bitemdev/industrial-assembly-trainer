@@ -24,6 +24,10 @@ public:
 
 	virtual void OnConstruction(const FTransform& Transform) override;
 
+	/** Only before FinishSpawning, so construction applies the row. */
+	void SetPartRow(const UDataTable& Table, FName RowName);
+
+	const UStaticMeshComponent* GetMeshComponent() const { return Mesh; }
 	FName GetPartId() const { return PartRow.RowName; }
 	float GetMassKg() const { return MassKg; }
 	EAssemblyPartState GetState() const { return State; }

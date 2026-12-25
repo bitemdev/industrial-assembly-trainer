@@ -42,6 +42,9 @@ public:
 	/** Metrics file of the finished session, empty if it could not be written. */
 	const FString& GetMetricsPath() const { return MetricsPath; }
 
+	/** Builds the scene before any actor begins play, then looks through the station camera. */
+	virtual void StartPlay() override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -50,13 +53,14 @@ private:
 	UFUNCTION()
 	void HandleProcedureComplete();
 
-	/** Spawns a tray holding every part of PartTable if the level has none. */
-	void SpawnTrayIfMissing();
-
 	float ComputeScore(const UAssemblyProcedureSubsystem& Procedure) const;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Tray")
 	TSoftObjectPtr<UDataTable> PartTable;
+
+	/** Engine cube used for the spawned floor and workbench. */
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> BoxMesh;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Score")
 	float BaseScore = 100.f;

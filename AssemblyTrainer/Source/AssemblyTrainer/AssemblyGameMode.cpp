@@ -3,55 +3,56 @@
 #include "AssemblyHUD.h"
 #include "AssemblyPlayerController.h"
 #include "AssemblyProcedureSubsystem.h"
+#include "AssemblySceneSetup.h"
 #include "AssemblyStation.h"
 #include "AssemblyTrainer.h"
-#include "ComponentTray.h"
+#include "Camera/CameraActor.h"
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "SessionMetrics.h"
+#include "UObject/ConstructorHelpers.h"
 
 AAssemblyGameMode::AAssemblyGameMode()
 {
 	PlayerControllerClass = AAssemblyPlayerController::StaticClass();
 	HUDClass = AAssemblyHUD::StaticClass();
+	// The view is the station camera. A free pawn would turn it while dragging a part.
+	DefaultPawnClass = nullptr;
 	PartTable = TSoftObjectPtr<UDataTable>(FSoftObjectPath(TEXT("/Game/Meshes/DT_Components.DT_Components")));
+
+	// A constructor reference also gets the engine mesh cooked.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	BoxMesh = CubeFinder.Object;
+}
+
+void AAssemblyGameMode::StartPlay()
+{
+	const UDataTable* Table = PartTable.LoadSynchronous();
+	if (!Table)
+	{
+		UE_LOG(LogAssemblyTrainer, Error, TEXT("Part table '%s' is missing, so no parts were spawned."), *PartTable.ToString());
+	}
+	ACameraActor* Camera = AssemblySceneSetup::SpawnMissing(*GetWorld(), Table, BoxMesh);
+
+	Super::StartPlay();
+
+	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+	{
+		Player->SetViewTarget(Camera);
+	}
 }
 
 void AAssemblyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-	SpawnTrayIfMissing();
 
 	// The subsystem outlives the level, so a new level always starts from a clean, stopped session.
 	if (UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>())
 	{
 		Procedure->ResetSession();
 		Procedure->OnProcedureComplete.AddDynamic(this, &ThisClass::HandleProcedureComplete);
-	}
-}
-
-void AAssemblyGameMode::SpawnTrayIfMissing()
-{
-	if (TActorIterator<AComponentTray>(GetWorld()))
-	{
-		return;
-	}
-
-	const UDataTable* Table = PartTable.LoadSynchronous();
-	if (!Table)
-	{
-		UE_LOG(LogAssemblyTrainer, Error, TEXT("Part table '%s' is missing, so no component tray was spawned."),
-			*PartTable.ToString());
-		return;
-	}
-
-	// Deferred, so the tray has its PartIds when its BeginPlay adopts the parts.
-	if (AComponentTray* Tray = GetWorld()->SpawnActorDeferred<AComponentTray>(AComponentTray::StaticClass(), FTransform::Identity))
-	{
-		Tray->SetPartIds(Table->GetRowNames());
-		Tray->FinishSpawning(FTransform::Identity);
 	}
 }
 

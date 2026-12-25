@@ -1,6 +1,7 @@
 #include "AssemblyPart.h"
 
 #include "AssemblyPartRow.h"
+#include "AssemblyTrainer.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 
@@ -13,6 +14,12 @@ AAssemblyPart::AAssemblyPart()
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Root);
+}
+
+void AAssemblyPart::SetPartRow(const UDataTable& Table, FName RowName)
+{
+	PartRow.DataTable = &Table;
+	PartRow.RowName = RowName;
 }
 
 void AAssemblyPart::OnConstruction(const FTransform& Transform)
@@ -43,8 +50,22 @@ void AAssemblyPart::ApplyPartRow()
 
 	if (Row && !Row->MeshPath.IsNull())
 	{
-		Mesh->SetStaticMesh(Row->MeshPath.LoadSynchronous());
+		// Not LoadSynchronous: the imported table holds package paths without the asset name, which a soft
+		// pointer resolves to the package instead of the mesh. LoadObject completes the name.
+		UStaticMesh* RowMesh = LoadObject<UStaticMesh>(nullptr, *Row->MeshPath.ToString());
+		if (!RowMesh)
+		{
+			UE_LOG(LogAssemblyTrainer, Error, TEXT("Mesh '%s' of part '%s' could not be loaded."),
+				*Row->MeshPath.ToString(), *PartRow.RowName.ToString());
+		}
+		Mesh->SetStaticMesh(RowMesh);
 		Mesh->SetRelativeScale3D(Row->MeshScale);
+
+		// The imported meshes have centred pivots. Lift them so the actor origin is the base of the part.
+		if (const UStaticMesh* LoadedMesh = Mesh->GetStaticMesh())
+		{
+			Mesh->SetRelativeLocation(FVector(0.0, 0.0, -LoadedMesh->GetBoundingBox().Min.Z * Row->MeshScale.Z));
+		}
 	}
 
 	MassKg = Row ? Row->MassKg : 0.f;
