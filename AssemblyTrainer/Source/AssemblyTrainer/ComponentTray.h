@@ -9,6 +9,7 @@ class AAssemblyPart;
 /**
  * Holds the parts that wait to be assembled. Parts whose PartId is listed here are adopted at BeginPlay
  * and remember where they were placed in the level, which is where ReturnPart puts them back.
+ * AssemblyGameMode spawns one if the level has none.
  */
 UCLASS()
 class ASSEMBLYTRAINER_API AComponentTray : public AActor
@@ -17,6 +18,9 @@ class ASSEMBLYTRAINER_API AComponentTray : public AActor
 
 public:
 	AComponentTray();
+
+	/** Only takes effect before BeginPlay, so spawn the tray deferred. */
+	void SetPartIds(const TArray<FName>& InPartIds) { PartIds = InPartIds; }
 
 	bool OwnsPart(AAssemblyPart& Part) const;
 

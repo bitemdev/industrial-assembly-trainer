@@ -5,6 +5,7 @@
 #include "AssemblyGameMode.generated.h"
 
 class UAssemblyProcedureSubsystem;
+class UDataTable;
 
 UENUM(BlueprintType)
 enum class EAssemblySessionState : uint8
@@ -49,7 +50,13 @@ private:
 	UFUNCTION()
 	void HandleProcedureComplete();
 
+	/** Spawns a tray holding every part of PartTable if the level has none. */
+	void SpawnTrayIfMissing();
+
 	float ComputeScore(const UAssemblyProcedureSubsystem& Procedure) const;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Tray")
+	TSoftObjectPtr<UDataTable> PartTable;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Score")
 	float BaseScore = 100.f;

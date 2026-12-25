@@ -5,6 +5,8 @@
 #include "AssemblyProcedureSubsystem.h"
 #include "AssemblyStation.h"
 #include "AssemblyTrainer.h"
+#include "ComponentTray.h"
+#include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -14,17 +16,42 @@ AAssemblyGameMode::AAssemblyGameMode()
 {
 	PlayerControllerClass = AAssemblyPlayerController::StaticClass();
 	HUDClass = AAssemblyHUD::StaticClass();
+	PartTable = TSoftObjectPtr<UDataTable>(FSoftObjectPath(TEXT("/Game/Meshes/DT_Components.DT_Components")));
 }
 
 void AAssemblyGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	SpawnTrayIfMissing();
 
 	// The subsystem outlives the level, so a new level always starts from a clean, stopped session.
 	if (UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>())
 	{
 		Procedure->ResetSession();
 		Procedure->OnProcedureComplete.AddDynamic(this, &ThisClass::HandleProcedureComplete);
+	}
+}
+
+void AAssemblyGameMode::SpawnTrayIfMissing()
+{
+	if (TActorIterator<AComponentTray>(GetWorld()))
+	{
+		return;
+	}
+
+	const UDataTable* Table = PartTable.LoadSynchronous();
+	if (!Table)
+	{
+		UE_LOG(LogAssemblyTrainer, Error, TEXT("Part table '%s' is missing, so no component tray was spawned."),
+			*PartTable.ToString());
+		return;
+	}
+
+	// Deferred, so the tray has its PartIds when its BeginPlay adopts the parts.
+	if (AComponentTray* Tray = GetWorld()->SpawnActorDeferred<AComponentTray>(AComponentTray::StaticClass(), FTransform::Identity))
+	{
+		Tray->SetPartIds(Table->GetRowNames());
+		Tray->FinishSpawning(FTransform::Identity);
 	}
 }
 
