@@ -8,15 +8,16 @@ Source lives in `AssemblyTrainer/Source/AssemblyTrainer`.
 
 | Class | Responsibility |
 |---|---|
-| `AAssemblyGameMode` | Session flow (Start, Running, Results), score, restart. Spawns the component tray if the level has none. |
+| `AAssemblyGameMode` | Session flow (Start, Running, Results), score, restart. Builds the scene before play starts. |
+| `AssemblySceneSetup` | Spawns what the level lacks: station, parts, tray, floor, workbench, lights and camera. |
 | `UAssemblyProcedureSubsystem` | Loads the procedure table. Owns the current step, errors and timing. |
 | `AssemblyValidation` | Pure placement rules, no world access. |
-| `AAssemblyStation` | Holds the sockets and submits placements. Only the current step's socket answers cursor traces. |
+| `AAssemblyStation` | Holds the sockets and submits placements. Shows a ghost of the expected part in the current step's socket, the only one that answers cursor traces. |
 | `UAssemblySocketComponent` | One placement target (3 cm radius), identified by `SocketId`. |
 | `AAssemblyPart` | A part. Mesh, scale and mass come from its `DT_Components` row. |
 | `AComponentTray` | Adopts the parts at start and returns rejected or cancelled ones. |
 | `AAssemblyPlayerController` | Runtime Enhanced Input (no input assets) and mouse grab. |
-| `AAssemblyHUD` | Canvas HUD: start screen, step prompt, error flash, results. |
+| `AAssemblyHUD` | Canvas HUD: start screen, step prompt, arrow over the target, error flash, results. |
 | `SessionMetrics` | Writes the session JSON. |
 
 Placement results:
@@ -41,9 +42,11 @@ The repository holds code, config and CSV sources. It does not hold the map, mes
 | `/Game/Meshes/DT_Components` | Data Table with row struct `AssemblyPartRow`, imported from `AssemblyTrainer/Data/parts.csv`. |
 | `/Game/Meshes/SM_*` | Meshes named in the `MeshPath` column. |
 | `/Game/Data/DT_Procedure_Motor` | Data Table with row struct `ProcedureStepRow`, imported from `AssemblyTrainer/Data/procedure_motor.csv`. |
-| `/Game/Maps/Trainer` | Level with one `AssemblyStation`, a `PlayerStart` facing it, and eight `AssemblyPart` actors. |
+| `/Game/Maps/Trainer` | An empty level (File > New Level > Empty Level). |
 
-For each `AssemblyPart`, set `Part Row` to `DT_Components` and a row name: one each of `motor_housing`, `shaft`, `gasket`, `cover`, and four of `bolt`. Place them away from the station; where they start is their tray position. No Blueprint subclass, `ComponentTray` actor or game mode setting is needed.
+`/Game/Materials/M_Ghost`, the translucent highlight material, is in the repository.
+
+The map needs no actors. At startup the game spawns the station, one part per procedure step, the component tray, a floor, a workbench, lights and a camera. An actor already placed in the level is used instead of spawning another one.
 
 ## Run in the Editor
 
@@ -105,8 +108,8 @@ step_02,2,shaft,socket_shaft,60,Insert the shaft into the housing.
 ProcedureTable=/Game/Data/DT_Procedure_Pump.DT_Procedure_Pump
 ```
 
-4. For new parts, add rows to `DT_Components` and place an `AssemblyPart` for every step that uses one.
-5. For new socket ids, add `AssemblySocket` components to the station and set `SocketId`, or add them in `AssemblyStation.cpp`. Existing ids: `socket_housing`, `socket_shaft`, `socket_gasket`, `socket_cover`, `socket_bolt_01` to `socket_bolt_04`.
+4. For new parts, add rows to `DT_Components`. One part is spawned per step, at the tray slots defined in `AssemblySceneSetup.cpp`.
+5. For new socket ids, add them in `AssemblyStation.cpp`. Existing ids: `socket_housing`, `socket_shaft`, `socket_gasket`, `socket_cover`, `socket_bolt_01` to `socket_bolt_04`.
 
 ## Metrics schema
 
