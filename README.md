@@ -42,7 +42,7 @@ The repository holds code, config and CSV sources. It does not hold the map, mes
 | `/Game/Meshes/DT_Components` | Data Table with row struct `AssemblyPartRow`, imported from `AssemblyTrainer/Data/parts.csv`. |
 | `/Game/Meshes/SM_*` | Meshes named in the `MeshPath` column. |
 | `/Game/Data/DT_Procedure_Motor` | Data Table with row struct `ProcedureStepRow`, imported from `AssemblyTrainer/Data/procedure_motor.csv`. |
-| `/Game/Maps/Trainer` | An empty level (File > New Level > Empty Level). |
+| `/Game/Maps/TrainingRoom` | An empty level (File > New Level > Empty Level). |
 
 `/Game/Materials/M_Ghost`, the translucent highlight material, is in the repository.
 
@@ -74,7 +74,7 @@ Package from the repository root (or use Platforms > Windows > Package Project i
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$PWD\AssemblyTrainer\AssemblyTrainer.uproject" -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive "-archivedirectory=$PWD\AssemblyTrainer\Saved\Packaged"
 ```
 
-Then run `AssemblyTrainer\Saved\Packaged\Windows\AssemblyTrainer.exe`. The game starts in `/Game/Maps/Trainer`. Packaging has not been verified yet.
+Then run `AssemblyTrainer\Saved\Packaged\Windows\AssemblyTrainer.exe`. The game starts in `/Game/Maps/TrainingRoom`. Packaging with this command succeeds. A session in the packaged build has not been played yet.
 
 ## Procedure table format
 
