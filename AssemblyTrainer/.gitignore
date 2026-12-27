@@ -4,3 +4,7 @@ Intermediate/
 Saved/
 DerivedDataCache/
 .vs/
+
+# Local editor settings and cook logs (they hold absolute local paths)
+.vscode/
+Build/**/FileOpenOrder/

@@ -179,7 +179,7 @@ A finished session is written to `Saved/Metrics/session_<yyyyMMdd-HHmmss>.json` 
 
 ## Sample session
 
-[docs/sample_session.json](docs/sample_session.json) is an Exam session with two `WrongPosition` errors, recorded by the packaged build.
+[docs/sample_session.json](docs/sample_session.json) is a Training session with one `WrongOrder` error, recorded by the packaged build.
 
 ## VR status
 
