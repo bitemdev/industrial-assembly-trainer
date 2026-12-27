@@ -9,6 +9,12 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+namespace
+{
+	/** Horizontal distance in cm within which the expected part snaps. Wider than a socket, so it helps the drop. */
+	constexpr double SnapDistance = 10.0;
+}
+
 AAssemblyStation::AAssemblyStation()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -132,6 +138,20 @@ bool AAssemblyStation::GetTargetPoint(FVector& OutPoint) const
 	OutPoint = Ghost->GetStaticMesh()
 		? Ghost->Bounds.Origin + FVector(0.0, 0.0, Ghost->Bounds.BoxExtent.Z)
 		: ActiveSocket->GetComponentLocation();
+	return true;
+}
+
+bool AAssemblyStation::GetSnapPoint(const AAssemblyPart& Part, const FVector& Location, FVector& OutPoint) const
+{
+	const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
+	const FProcedureStepRow* Step = Procedure ? Procedure->GetCurrentStep() : nullptr;
+	if (!ActiveSocket || !Step || Part.GetPartId() != Step->PartId
+		|| FVector::DistSquared2D(ActiveSocket->GetComponentLocation(), Location) > FMath::Square(SnapDistance))
+	{
+		return false;
+	}
+
+	OutPoint = ActiveSocket->GetComponentLocation();
 	return true;
 }
 

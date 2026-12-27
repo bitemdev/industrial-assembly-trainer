@@ -12,7 +12,6 @@
 #include "EngineUtils.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -71,30 +70,6 @@ namespace
 			.Justification(Justification);
 	}
 
-	TSharedRef<SWidget> Keycap(const FText& Key, const FLinearColor& TextColor = TextPrimary)
-	{
-		return SNew(SBorder)
-			.BorderImage(KeycapBrush())
-			.Padding(FMargin(Space, 2.f))
-			.HAlign(HAlign_Center)
-			[
-				Label(Key, Font(10, true), TextColor)
-			];
-	}
-
-	TSharedRef<SWidget> KeyHint(const FText& Key, const FText& Action)
-	{
-		return SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				Keycap(Key)
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(Space, 0.f, Space * 3, 0.f)
-			[
-				Label(Action, Font(12), TextMuted)
-			];
-	}
-
 	TSharedRef<SWidget> Card(float Width, const TSharedRef<SWidget>& Content)
 	{
 		return SNew(SBox)
@@ -121,30 +96,17 @@ namespace
 			];
 	}
 
-	/** Button with a caption and, optionally, the key that does the same. Never takes keyboard focus from the game. */
-	TSharedRef<SWidget> ActionButton(const FText& Caption, const FText& Key, bool bPrimary, TFunction<void()> OnPressed)
+	/** Never takes keyboard focus from the game. */
+	TSharedRef<SButton> ActionButton(const FText& Caption, bool bPrimary, TFunction<void()> OnPressed)
 	{
-		const FLinearColor TextColor = bPrimary ? TextOnAccent : TextPrimary;
-		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-			[
-				Label(Caption, Font(14, true), TextColor)
-			];
-		if (!Key.IsEmpty())
-		{
-			Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Space * 2, 0.f, 0.f, 0.f)
-			[
-				Keycap(Key)
-			];
-		}
-
 		return SNew(SButton)
 			.ButtonStyle(bPrimary ? &PrimaryButton() : &SecondaryButton())
 			.IsFocusable(false)
+			.HAlign(HAlign_Center)
 			.ContentPadding(FMargin(Space * 2, Space * 1.5f))
 			.OnClicked_Lambda([OnPressed]() { OnPressed(); return FReply::Handled(); })
 			[
-				Row
+				Label(Caption, Font(14, true), bPrimary ? TextOnAccent : TextPrimary)
 			];
 	}
 
@@ -153,11 +115,11 @@ namespace
 		const TAttribute<FSlateColor>& ValueColor = FSlateColor(TextPrimary))
 	{
 		return SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 			[
 				Label(Caption, CaptionFont(), TextMuted)
 			]
-			+ SVerticalBox::Slot().AutoHeight()
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 			[
 				SNew(STextBlock).Text(Value).Font(ValueFont).ColorAndOpacity(ValueColor)
 			];
@@ -213,98 +175,50 @@ TSharedRef<SWidget> SAssemblyScreens::MakeStartScreen()
 {
 	const bool bReady = GetProcedure() && GetProcedure()->GetStepCount() > 0;
 
-	auto ModeCard = [this, bReady](EAssemblySessionMode Mode, const FText& Name, const FText& Key, const FText& Summary)
+	auto ModeButton = [this, bReady](EAssemblySessionMode Mode, const FText& Name)
 	{
-		return SNew(SButton)
-			.ButtonStyle(&SecondaryButton())
-			.IsFocusable(false)
-			.IsEnabled(bReady)
-			.ContentPadding(FMargin(Space * 3))
-			.OnClicked_Lambda([this, Mode]()
+		TSharedRef<SButton> Button = ActionButton(Name, false, [this, Mode]()
+		{
+			if (AAssemblyPlayerController* Controller = Player.Get())
 			{
-				if (AAssemblyPlayerController* Controller = Player.Get())
-				{
-					Controller->StartMode(Mode);
-				}
-				return FReply::Handled();
-			})
-			[
-				SNew(SBox).MinDesiredHeight(104.f)
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-						[
-							Label(Name, HeadingFont(), TextPrimary)
-						]
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-						[
-							Keycap(Key, Accent)
-						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 1.5f, 0.f, 0.f)
-					[
-						Paragraph(Summary, BodyFont(), TextMuted)
-					]
-				]
-			];
+				Controller->StartMode(Mode);
+			}
+		});
+		Button->SetEnabled(bReady);
+		return Button;
 	};
 
-	return Backdrop(0.5f, Card(720.f,
+	return Backdrop(0.5f, Card(560.f,
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			Label(LOCTEXT("Eyebrow", "ASSEMBLY TRAINING"), CaptionFont(), Accent)
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, 0.f)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[
 			Label(LOCTEXT("Title", "Small motor assembly"), TitleFont(), TextPrimary)
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, Space * 4)
+		// Only shown when no session can start, so the disabled buttons are explained.
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 2, 0.f, 0.f)
 		[
-			Paragraph(bReady
-				? LOCTEXT("Intro", "Build the motor from the parts in the tray, in the right order. Choose how much help you would like.")
-				: LOCTEXT("NoProcedure", "The assembly procedure could not be loaded, so a session cannot start. The log has the details."),
-				BodyFont(), bReady ? TextMuted : Danger)
-		]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, Space, 0.f)
+			SNew(SBox).Visibility(bReady ? EVisibility::Collapsed : EVisibility::HitTestInvisible)
 			[
-				ModeCard(EAssemblySessionMode::Training, LOCTEXT("Training", "Training"), LOCTEXT("Key1", "1"),
-					LOCTEXT("TrainingSummary", "Step prompts, a highlighted target and feedback as soon as something is wrong."))
-			]
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(Space, 0.f, 0.f, 0.f)
-			[
-				ModeCard(EAssemblySessionMode::Exam, LOCTEXT("Exam", "Exam"), LOCTEXT("Key2", "2"),
-					LOCTEXT("ExamSummary", "No guidance. Your errors and score are shown once the motor is complete."))
+				Paragraph(LOCTEXT("NoProcedure", "The assembly procedure could not be loaded. The log has the details."),
+					BodyFont(), Danger, ETextJustify::Center)
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 4, 0.f, 0.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, Space, 0.f)
 			[
-				KeyHint(LOCTEXT("MouseKey", "Left click"), LOCTEXT("DragHint", "Hold to move a part"))
+				ModeButton(EAssemblySessionMode::Training, LOCTEXT("Training", "Training"))
 			]
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(Space, 0.f, 0.f, 0.f)
 			[
-				KeyHint(LOCTEXT("EscKey", "Esc"), LOCTEXT("PauseHint", "Pause"))
+				ModeButton(EAssemblySessionMode::Exam, LOCTEXT("Exam", "Exam"))
 			]
 		]));
 }
 
 TSharedRef<SWidget> SAssemblyScreens::MakeHudScreen()
 {
-	auto StepCaption = [this]()
-	{
-		const UAssemblyProcedureSubsystem* Procedure = GetProcedure();
-		const FProcedureStepRow* Step = Procedure ? Procedure->GetCurrentStep() : nullptr;
-		return Step ? FText::Format(LOCTEXT("StepOf", "STEP {0} OF {1}"), Step->StepIndex, Procedure->GetStepCount()) : FText::GetEmpty();
-	};
 	auto Instruction = [this]()
 	{
 		const UAssemblyProcedureSubsystem* Procedure = GetProcedure();
@@ -369,18 +283,10 @@ TSharedRef<SWidget> SAssemblyScreens::MakeHudScreen()
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()
 					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(1.f)
-						[
-							Label(TAttribute<FText>::CreateLambda(StepCaption), CaptionFont(), Accent)
-						]
-						+ SHorizontalBox::Slot().AutoWidth()
-						[
-							Label(TAttribute<FText>::CreateLambda([this]()
-							{
-								return IsExam() ? LOCTEXT("ExamTag", "EXAM") : LOCTEXT("TrainingTag", "TRAINING");
-							}), CaptionFont(), TextMuted)
-						]
+						Label(TAttribute<FText>::CreateLambda([this]()
+						{
+							return IsExam() ? LOCTEXT("ExamTag", "EXAM") : LOCTEXT("TrainingTag", "TRAINING");
+						}), CaptionFont(), Accent)
 					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 1.5f, 0.f, 0.f)
 					[
@@ -442,22 +348,6 @@ TSharedRef<SWidget> SAssemblyScreens::MakeHudScreen()
 					Label(TAttribute<FText>::CreateLambda([LastError]() { return ErrorAdvice(LastError()); }), BodyFont(), TextPrimary)
 				]
 			]
-		]
-
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(Space * 4, Space * 3)
-		[
-			SNew(SBorder).BorderImage(PanelBrush()).Padding(FMargin(Space * 1.5f, Space, 0.f, Space))
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth()
-				[
-					KeyHint(LOCTEXT("MouseKey", "Left click"), LOCTEXT("DragHint", "Hold to move a part"))
-				]
-				+ SHorizontalBox::Slot().AutoWidth()
-				[
-					KeyHint(LOCTEXT("EscKey", "Esc"), LOCTEXT("PauseHint", "Pause"))
-				]
-			]
 		];
 	return Hud;
 }
@@ -477,29 +367,25 @@ TSharedRef<SWidget> SAssemblyScreens::MakePauseScreen()
 
 	return Backdrop(0.6f, Card(420.f,
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, Space * 3)
 		[
 			Label(LOCTEXT("Paused", "Paused"), TitleFont(), TextPrimary)
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, Space * 3)
-		[
-			Paragraph(LOCTEXT("ClockStopped", "The clock has stopped."), BodyFont(), TextMuted)
-		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			ActionButton(LOCTEXT("Resume", "Resume"), LOCTEXT("EscKey", "Esc"), true, Act(&AAssemblyPlayerController::TogglePause))
+			ActionButton(LOCTEXT("Resume", "Resume"), true, Act(&AAssemblyPlayerController::TogglePause))
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, 0.f)
 		[
-			ActionButton(LOCTEXT("StartOver", "Start over"), LOCTEXT("RKey", "R"), false, Act(&AAssemblyPlayerController::RestartSession))
+			ActionButton(LOCTEXT("StartOver", "Start over"), false, Act(&AAssemblyPlayerController::RestartSession))
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, 0.f)
 		[
-			ActionButton(LOCTEXT("MainMenu", "Main menu"), LOCTEXT("MKey", "M"), false, Act(&AAssemblyPlayerController::ReturnToMenu))
+			ActionButton(LOCTEXT("MainMenu", "Main menu"), false, Act(&AAssemblyPlayerController::ReturnToMenu))
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, 0.f)
 		[
-			ActionButton(LOCTEXT("Quit", "Quit to desktop"), FText::GetEmpty(), false, Act(&AAssemblyPlayerController::QuitGame))
+			ActionButton(LOCTEXT("Quit", "Quit to desktop"), false, Act(&AAssemblyPlayerController::QuitGame))
 		]));
 }
 
@@ -520,12 +406,10 @@ TSharedRef<SWidget> SAssemblyScreens::MakeResultsScreen()
 		const UAssemblyProcedureSubsystem* Procedure = GetProcedure();
 		return FText::AsNumber(Procedure ? Procedure->GetSessionErrors().Num() : 0);
 	};
-	auto Report = [this]()
+	auto ReportFailed = [this]()
 	{
 		const AAssemblyGameMode* GameMode = GetGameMode();
-		return GameMode && !GameMode->GetMetricsPath().IsEmpty()
-			? FText::Format(LOCTEXT("ReportSaved", "Report saved as {0}"), FText::FromString(FPaths::GetCleanFilename(GameMode->GetMetricsPath())))
-			: LOCTEXT("ReportFailed", "The report could not be saved. The log has the details.");
+		return GameMode && GameMode->GetMetricsPath().IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
 	};
 	auto Act = [this](void (AAssemblyPlayerController::*Action)())
 	{
@@ -540,14 +424,7 @@ TSharedRef<SWidget> SAssemblyScreens::MakeResultsScreen()
 
 	return Backdrop(0.65f, Card(940.f,
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			Label(TAttribute<FText>::CreateLambda([this]()
-			{
-				return IsExam() ? LOCTEXT("ExamResults", "EXAM RESULTS") : LOCTEXT("TrainingResults", "TRAINING RESULTS");
-			}), CaptionFont(), Accent)
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space, 0.f, Space * 3)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, Space * 3)
 		[
 			Label(LOCTEXT("Complete", "Motor assembled"), TitleFont(), TextPrimary)
 		]
@@ -556,7 +433,7 @@ TSharedRef<SWidget> SAssemblyScreens::MakeResultsScreen()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
-				Stat(LOCTEXT("ScoreCaption", "SCORE OUT OF 100"), TAttribute<FText>::CreateLambda(Score), Font(40, true), FSlateColor(Accent))
+				Stat(LOCTEXT("ScoreCaption", "SCORE"), TAttribute<FText>::CreateLambda(Score), Font(40, true), FSlateColor(Accent))
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
@@ -571,20 +448,29 @@ TSharedRef<SWidget> SAssemblyScreens::MakeResultsScreen()
 		[
 			SAssignNew(ResultsTable, SVerticalBox)
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 3, 0.f, 0.f)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, Space * 2, 0.f, 0.f)
+		[
+			SNew(SBox).Visibility_Lambda(ReportFailed)
+			[
+				Label(LOCTEXT("ReportFailed", "The report could not be saved. The log has the details."), Font(11), Danger)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, Space * 3, 0.f, 0.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, Space, 0.f)
 			[
-				Label(TAttribute<FText>::CreateLambda(Report), Font(11), TextMuted)
+				SNew(SBox).WidthOverride(200.f)
+				[
+					ActionButton(LOCTEXT("MainMenu", "Main menu"), false, Act(&AAssemblyPlayerController::ReturnToMenu))
+				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Space, 0.f, 0.f, 0.f)
 			[
-				ActionButton(LOCTEXT("MainMenu", "Main menu"), LOCTEXT("MKey", "M"), false, Act(&AAssemblyPlayerController::ReturnToMenu))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(Space, 0.f, 0.f, 0.f)
-			[
-				ActionButton(LOCTEXT("TryAgain", "Try again"), LOCTEXT("RKey", "R"), true, Act(&AAssemblyPlayerController::RestartSession))
+				SNew(SBox).WidthOverride(200.f)
+				[
+					ActionButton(LOCTEXT("TryAgain", "Try again"), true, Act(&AAssemblyPlayerController::RestartSession))
+				]
 			]
 		]));
 }
@@ -598,12 +484,16 @@ void SAssemblyScreens::FillResultsTable()
 		return;
 	}
 
-	auto AddRow = [this](const FText& Number, const FText& Task, const FText& Time, const FText& Limit, const FText& Errors,
-		const FSlateFontInfo& Font, const FLinearColor& Color, const FLinearColor& TimeColor, const FLinearColor& ErrorColor)
+	auto AddRow = [this](const FText& Number, const FText& Task, const FText& Time, const FText& Errors,
+		const FSlateFontInfo& Font, const FLinearColor& Color, const FLinearColor& ErrorColor)
 	{
-		auto Cell = [&Font](float Width, const FText& Text, const FLinearColor& CellColor)
+		auto Cell = [&Font](const FText& Text, const FLinearColor& CellColor)
 		{
-			return SNew(SBox).WidthOverride(Width)[ Paragraph(Text, Font, CellColor) ];
+			return Paragraph(Text, Font, CellColor, ETextJustify::Center);
+		};
+		auto Column = [&Cell](float Width, const FText& Text, const FLinearColor& CellColor)
+		{
+			return SNew(SBox).WidthOverride(Width)[ Cell(Text, CellColor) ];
 		};
 
 		ResultsTable->AddSlot().AutoHeight()
@@ -613,16 +503,15 @@ void SAssemblyScreens::FillResultsTable()
 		ResultsTable->AddSlot().AutoHeight().Padding(0.f, 7.f)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ Cell(48.f, Number, TextMuted) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Cell(420.f, Task, Color) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Cell(80.f, Time, TimeColor) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Cell(80.f, Limit, TextMuted) ]
-			+ SHorizontalBox::Slot().FillWidth(1.f)[ Paragraph(Errors, Font, ErrorColor) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Column(64.f, Number, TextMuted) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Column(440.f, Task, Color) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Column(96.f, Time, Color) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[ Cell(Errors, ErrorColor) ]
 		];
 	};
 
-	AddRow(LOCTEXT("ColStep", "STEP"), LOCTEXT("ColTask", "TASK"), LOCTEXT("ColTime", "TIME"), LOCTEXT("ColLimit", "TARGET"),
-		LOCTEXT("ColErrors", "ERRORS"), CaptionFont(), TextMuted, TextMuted, TextMuted);
+	AddRow(LOCTEXT("ColStep", "STEP"), LOCTEXT("ColTask", "TASK"), LOCTEXT("ColTime", "TIME"), LOCTEXT("ColErrors", "ERRORS"),
+		CaptionFont(), TextMuted, TextMuted);
 
 	const TArray<FProcedureStepRow>& Steps = Procedure->GetSteps();
 	const TArray<float>& StepSeconds = Procedure->GetStepSeconds();
@@ -649,12 +538,10 @@ void SAssemblyScreens::FillResultsTable()
 				: ErrorTitle(Kind.Key).ToString());
 		}
 
-		const bool bOverTime = StepSeconds[Index] > Step.MaxSeconds;
 		AddRow(FText::AsNumber(Step.StepIndex), Step.InstructionText,
 			FText::Format(LOCTEXT("Seconds", "{0} s"), FText::AsNumber(StepSeconds[Index], &OneDecimal)),
-			FText::Format(LOCTEXT("Seconds", "{0} s"), FText::AsNumber(FMath::RoundToInt(Step.MaxSeconds))),
-			Parts.IsEmpty() ? LOCTEXT("NoErrors", "None") : FText::FromString(FString::Join(Parts, TEXT(", "))),
-			Font(12), TextPrimary, bOverTime ? Accent : TextPrimary, Parts.IsEmpty() ? TextMuted : Danger);
+			Parts.IsEmpty() ? LOCTEXT("NoErrors", "-") : FText::FromString(FString::Join(Parts, TEXT(", "))),
+			Font(12), TextPrimary, Parts.IsEmpty() ? TextMuted : Danger);
 	}
 }
 

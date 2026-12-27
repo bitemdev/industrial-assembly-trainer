@@ -52,6 +52,8 @@ private:
 	/** Highlights the waiting part under the cursor. */
 	void UpdateHover();
 	void UpdateHeldPart();
+	/** Moves the held part under the cursor, or onto its target where the station snaps it. */
+	void MoveHeldPart(const FVector& CursorPoint);
 	/**
 	 * Drops the held part. When bTryPlace, releasing it anywhere but its own tray spot is a placement attempt.
 	 * A part that is not placed returns to the tray.

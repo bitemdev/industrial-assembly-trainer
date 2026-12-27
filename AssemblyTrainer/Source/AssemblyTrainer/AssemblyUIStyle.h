@@ -48,12 +48,6 @@ namespace AssemblyUI
 		return &Brush;
 	}
 
-	inline const FSlateBrush* KeycapBrush()
-	{
-		static const FSlateRoundedBoxBrush Brush(Raised, 4.f, Srgb(255, 255, 255, 0.28f), 1.f);
-		return &Brush;
-	}
-
 	/** White, to be tinted by the widget that uses it. */
 	inline const FSlateBrush* SolidBrush()
 	{

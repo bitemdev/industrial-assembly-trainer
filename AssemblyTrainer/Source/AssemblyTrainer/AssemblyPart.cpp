@@ -85,7 +85,7 @@ void AAssemblyPart::BeginPlay()
 void AAssemblyPart::SetHighlight(EAssemblyHighlight Highlight)
 {
 	Mesh->SetOverlayMaterial(Highlight == EAssemblyHighlight::Hover ? HoverOverlay
-		: Highlight == EAssemblyHighlight::Held ? HeldOverlay : nullptr);
+		: Highlight == EAssemblyHighlight::Held || Highlight == EAssemblyHighlight::Snapped ? HeldOverlay : nullptr);
 	Mesh->SetRelativeLocation(BaseOffset + FVector(0.0, 0.0, Highlight == EAssemblyHighlight::Held ? 1.5 : 0.0));
 }
 

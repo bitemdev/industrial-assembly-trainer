@@ -18,7 +18,9 @@ enum class EAssemblyHighlight : uint8
 {
 	None,
 	Hover,
-	Held
+	Held,
+	/** Held, and resting on its target. */
+	Snapped
 };
 
 /** A physical part to assemble. Mesh, scale and mass come from PartRow, so no Blueprint subclass is needed. */

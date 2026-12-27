@@ -27,6 +27,11 @@ public:
 	/** Submits the part to the procedure if it is over a socket. False if it is outside every socket. */
 	bool TryPlacePart(AAssemblyPart& Part);
 
+	/**
+	 * Where a held part at Location snaps to. True only in Training, for the current step's part near its socket.
+	 */
+	bool GetSnapPoint(const AAssemblyPart& Part, const FVector& Location, FVector& OutPoint) const;
+
 	/** Treats every part already resting in a socket as a placement attempt. */
 	void PlaceOverlappingParts();
 

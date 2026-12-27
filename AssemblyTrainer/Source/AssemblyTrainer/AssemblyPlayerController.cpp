@@ -282,19 +282,31 @@ void AAssemblyPlayerController::UpdateHeldPart()
 	const FCollisionQueryParams Params(SCENE_QUERY_STAT(HeldPartCursor), true, HeldPart);
 
 	// Slide over whatever surface is under the cursor, so the part reaches the station at the right depth.
-	// No snapping to the target: that would give the answer away.
 	FHitResult Hit;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, CursorOrigin, CursorEnd, ECC_Visibility, Params))
 	{
-		HeldPart->SetActorLocation(Hit.ImpactPoint);
+		MoveHeldPart(Hit.ImpactPoint);
 		return;
 	}
 
 	// Over empty space: stay at the depth of the grab.
 	if (FMath::Abs(FVector::DotProduct(CursorDirection, DragPlaneNormal)) > KINDA_SMALL_NUMBER)
 	{
-		HeldPart->SetActorLocation(FMath::LinePlaneIntersection(CursorOrigin, CursorEnd, DragPlaneOrigin, DragPlaneNormal));
+		MoveHeldPart(FMath::LinePlaneIntersection(CursorOrigin, CursorEnd, DragPlaneOrigin, DragPlaneNormal));
 	}
+}
+
+void AAssemblyPlayerController::MoveHeldPart(const FVector& CursorPoint)
+{
+	FVector Location = CursorPoint;
+	bool bSnapped = false;
+	for (TActorIterator<AAssemblyStation> It(GetWorld()); It && !bSnapped; ++It)
+	{
+		bSnapped = It->GetSnapPoint(*HeldPart, CursorPoint, Location);
+	}
+	// A snapped part sits exactly in place; releasing confirms it.
+	HeldPart->SetHighlight(bSnapped ? EAssemblyHighlight::Snapped : EAssemblyHighlight::Held);
+	HeldPart->SetActorLocation(Location);
 }
 
 void AAssemblyPlayerController::ReleaseHeldPart(bool bTryPlace)

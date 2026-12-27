@@ -6,8 +6,10 @@ Two modes are chosen on the start screen:
 
 | Mode | During the session | At the end |
 |---|---|---|
-| Training | Step prompt, pulsing target highlight, arrow, error count and immediate error feedback. | Score and per-step table. |
-| Exam | Step number, progress and time only. | Score, errors and per-step table. |
+| Training | Step prompt, progress, time, error count, pulsing target highlight, arrow, snapping and immediate error feedback. | Score, time, errors and per-step table. |
+| Exam | Progress and time only. | Score, time, errors and per-step table. |
+
+The interface shows no control hints; the keys are listed under [Run in the Editor](#run-in-the-editor).
 
 ## Architecture
 
@@ -20,7 +22,7 @@ Source lives in `AssemblyTrainer/Source/AssemblyTrainer`.
 | `AssemblyMaterials` | Runtime material instances of `BasicShapeMaterial` and `M_Ghost`. |
 | `UAssemblyProcedureSubsystem` | Loads the procedure table. Owns the mode, current step, errors, timing and pause. |
 | `AssemblyValidation` | Pure placement rules, no world access. |
-| `AAssemblyStation` | Holds the sockets and submits placements. In Training, shows a pulsing ghost of the expected part in the current step's socket. |
+| `AAssemblyStation` | Holds the sockets and submits placements. In Training, shows a pulsing ghost of the expected part in the current step's socket and snaps that part to it. |
 | `UAssemblySocketComponent` | One placement target (6 cm radius, measured horizontally), identified by `SocketId`. |
 | `AAssemblyPart` | A part. Mesh, scale and mass come from its `DT_Components` row. |
 | `AComponentTray` | Adopts the parts at start, returns rejected or cancelled ones and names its slots. |
@@ -45,7 +47,9 @@ Any waiting part can be picked up at any step. Placed parts stay where they are.
 | `WrongPart` | Another part over the active socket. |
 | `WrongPosition` | Any other socket mismatch, or away from every socket. |
 
-A part that is not accepted returns to the tray. While dragging, a part slides over whatever is under the cursor and never snaps to the target, so only the horizontal position counts.
+A part that is not accepted returns to the tray. While dragging, a part slides over whatever is under the cursor, and only its horizontal position counts.
+
+In Training, the current step's part snaps into place while still held once it is within 10 cm of its target, and releasing confirms it. Other parts never snap, and nothing snaps in Exam.
 
 Score: `100 - 5 * errors - 0.5 * seconds over each step's MaxSeconds`, clamped to 0..100.
 
@@ -78,7 +82,7 @@ Requires UE 5.8 and the Visual Studio C++ build tools.
 
 | Input | Action |
 |---|---|
-| 1, 2 | Start Training or Exam (or click the card). |
+| 1, 2 | Start Training or Exam (or click the button). |
 | Left mouse or E | Hold on a part to drag it, release to place it. |
 | Esc or P | Put the held part back, otherwise pause or resume. Esc stops Play In Editor, so use P there. |
 | R | Start over, from the pause and results screens. |
