@@ -2,7 +2,7 @@
 
 Desktop assembly training sim in Unreal Engine 5.8 (C++). The trainee assembles a small motor in a fixed order. Time, errors and score are shown and saved as JSON.
 
-**Download:** [Windows build](https://github.com/bitemdev/industrial-assembly-trainer/releases/latest). Unzip and run `AssemblyTrainer.exe` (Windows 10 or 11 64-bit, DirectX 12).
+**Download:** [Windows build](https://github.com/bitemdev/industrial-assembly-trainer/releases/latest). Unzip and run `AssemblyTrainer.exe` (Windows 10 or 11 64-bit, DirectX 12). The downloaded build saves session files under `%LOCALAPPDATA%\AssemblyTrainer\Saved\Metrics`.
 
 Two modes are chosen on the start screen:
 
