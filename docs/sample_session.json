@@ -1,66 +1,61 @@
 {
-	"SessionId": "36260e6e-4896-bde9-5998-e1b287a5970e",
-	"StartedUtc": "2026-12-25T07:52:30.916Z",
-	"Mode": "Training",
-	"TotalSeconds": 41.19838560000062,
-	"Score": 85,
+	"SessionId": "3471d294-4846-3e08-3cba-52ac4159e5ff",
+	"StartedUtc": "2026-12-27T11:05:13.624Z",
+	"Mode": "Exam",
+	"TotalSeconds": 18.930311601608992,
+	"Score": 90,
 	"Steps": [
 		{
 			"StepIndex": 1,
-			"Errors": 1,
-			"Seconds": 9.1979913711547852
+			"Errors": 0,
+			"Seconds": 1.3682839870452881
 		},
 		{
 			"StepIndex": 2,
 			"Errors": 1,
-			"Seconds": 5.4990749359130859
+			"Seconds": 4.0410237312316895
 		},
 		{
 			"StepIndex": 3,
 			"Errors": 0,
-			"Seconds": 5.4976596832275391
+			"Seconds": 1.3671976327896118
 		},
 		{
 			"StepIndex": 4,
 			"Errors": 1,
-			"Seconds": 5.5073714256286621
+			"Seconds": 2.6188547611236572
 		},
 		{
 			"StepIndex": 5,
 			"Errors": 0,
-			"Seconds": 5.4978213310241699
+			"Seconds": 1.5152823925018311
 		},
 		{
 			"StepIndex": 6,
 			"Errors": 0,
-			"Seconds": 2.9945921897888184
+			"Seconds": 2.0839862823486328
 		},
 		{
 			"StepIndex": 7,
 			"Errors": 0,
-			"Seconds": 4.0055899620056152
+			"Seconds": 4.5663223266601562
 		},
 		{
 			"StepIndex": 8,
 			"Errors": 0,
-			"Seconds": 2.9982843399047852
+			"Seconds": 1.3693604469299316
 		}
 	],
 	"Errors": [
 		{
-			"StepIndex": 1,
-			"Type": "WrongOrder",
-			"Timestamp": "2026-12-25T07:52:36.613Z"
-		},
-		{
 			"StepIndex": 2,
 			"Type": "WrongPosition",
-			"Timestamp": "2026-12-25T07:52:42.619Z"
+			"Timestamp": "2026-12-27T11:05:16.792Z"
 		},
 		{
 			"StepIndex": 4,
-			"Type": "WrongPart",
-			"Timestamp": "2026-12-25T07:52:55.614Z"
+			"Type": "WrongPosition",
+			"Timestamp": "2026-12-27T11:05:21.284Z"
 		}
 	]
 }
