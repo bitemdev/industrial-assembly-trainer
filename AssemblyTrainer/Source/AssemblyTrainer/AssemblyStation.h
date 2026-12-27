@@ -9,7 +9,8 @@ class UAssemblySocketComponent;
 class UMaterialInstanceDynamic;
 
 /**
- * Work station holding one socket per procedure step. In Training it shows a ghost of the expected part in the
+ * Work station holding the sockets named by the procedure table, created from it at BeginPlay. A socket
+ * component already on the actor keeps its own place. In Training it shows a ghost of the expected part in the
  * active one.
  * The actor origin is the base of the motor housing.
  */
@@ -42,7 +43,7 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	void AddDefaultSocket(FName SocketId, const FVector& Location);
+	void AddProcedureSockets();
 	void RefreshActiveSocket();
 	void RefreshGhost(FName PartId);
 

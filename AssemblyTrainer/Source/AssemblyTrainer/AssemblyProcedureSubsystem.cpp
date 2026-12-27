@@ -178,4 +178,5 @@ void UAssemblyProcedureSubsystem::LoadProcedure()
 			return;
 		}
 	}
+	UE_LOG(LogAssemblyTrainer, Log, TEXT("Procedure table '%s': %d steps."), *ProcedureTable.ToString(), Steps.Num());
 }

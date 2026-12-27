@@ -192,7 +192,7 @@ TSharedRef<SWidget> SAssemblyScreens::MakeStartScreen()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[
-			Label(LOCTEXT("Title", "Small motor assembly"), TitleFont(), TextPrimary)
+			Label(LOCTEXT("Title", "Assembly training"), TitleFont(), TextPrimary)
 		]
 		// Only shown when no session can start, so the disabled buttons are explained.
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Space * 2, 0.f, 0.f)
@@ -426,7 +426,7 @@ TSharedRef<SWidget> SAssemblyScreens::MakeResultsScreen()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, Space * 3)
 		[
-			Label(LOCTEXT("Complete", "Motor assembled"), TitleFont(), TextPrimary)
+			Label(LOCTEXT("Complete", "Assembly complete"), TitleFont(), TextPrimary)
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[

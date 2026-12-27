@@ -2,6 +2,7 @@
 
 #include "AssemblyMaterials.h"
 #include "AssemblyPart.h"
+#include "AssemblyPartRow.h"
 #include "AssemblyProcedureSubsystem.h"
 #include "AssemblyStation.h"
 #include "AssemblyTrainer.h"
@@ -16,6 +17,7 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -33,7 +35,7 @@ namespace
 		FVector2D Size;
 	};
 
-	/** One per procedure step, sized for the meshes of the motor procedure. X points away from the camera. */
+	/** Compartments of different sizes, filled by PlanTray. X points away from the camera. */
 	// The large compartments reach further forward than their part, which leaves room for the caption.
 	const FTraySlot TraySlots[] = {
 		{ { 7.0, -35.0 }, { 4.0, -35.0 }, { 40.0, 24.0 } },      // Housing
@@ -46,16 +48,62 @@ namespace
 		{ { -33.0, 35.0 }, { -33.0, 35.0 }, { 10.0, 8.0 } }
 	};
 
-	FTraySlot GetTraySlot(int32 Index)
+	/** A part to spawn and the compartment where it waits. */
+	struct FTrayEntry
 	{
-		const int32 SlotCount = UE_ARRAY_COUNT(TraySlots);
-		if (Index < SlotCount)
+		FName PartId;
+		int32 TrayOrder;
+		FVector2D Footprint;
+		FTraySlot Slot;
+	};
+
+	/**
+	 * One part per procedure step. In TrayOrder, each takes the first free compartment its mesh fits, so the
+	 * layout does not depend on the step order. Parts that fit none wait in a row behind the station.
+	 */
+	TArray<FTrayEntry> PlanTray(const UAssemblyProcedureSubsystem& Procedure, const UDataTable& PartTable)
+	{
+		TArray<FTrayEntry> Entries;
+		for (const FProcedureStepRow& Step : Procedure.GetSteps())
 		{
-			return TraySlots[Index];
+			const FAssemblyPartRow* Row = PartTable.FindRow<FAssemblyPartRow>(Step.PartId, TEXT("AssemblySceneSetup"), false);
+			if (!Row)
+			{
+				UE_LOG(LogAssemblyTrainer, Error, TEXT("Part '%s' of step %d is not in %s."),
+					*Step.PartId.ToString(), Step.StepIndex, *PartTable.GetName());
+				continue;
+			}
+
+			// LoadObject for the reason given in AAssemblyPart::ApplyPartRow, which reports a missing mesh.
+			const UStaticMesh* Mesh = Row->MeshPath.IsNull() ? nullptr
+				: LoadObject<UStaticMesh>(nullptr, *Row->MeshPath.ToString());
+			const FVector Size = Mesh ? Mesh->GetBoundingBox().GetSize() * Row->MeshScale : FVector::ZeroVector;
+			Entries.Add({ Step.PartId, Row->TrayOrder, FVector2D(Size.X, Size.Y), {} });
 		}
-		// Longer procedures continue in a row behind the station.
-		const FVector2D Spot(28.0, -54.0 + (Index - SlotCount) * 10.0);
-		return { Spot, Spot, { 10.0, 10.0 } };
+		Entries.StableSort([](const FTrayEntry& A, const FTrayEntry& B) { return A.TrayOrder < B.TrayOrder; });
+
+		bool bTaken[UE_ARRAY_COUNT(TraySlots)] = {};
+		int32 Overflow = 0;
+		for (FTrayEntry& Entry : Entries)
+		{
+			int32 Index = 0;
+			while (Index < UE_ARRAY_COUNT(TraySlots)
+				&& (bTaken[Index] || Entry.Footprint.X > TraySlots[Index].Size.X || Entry.Footprint.Y > TraySlots[Index].Size.Y))
+			{
+				++Index;
+			}
+			if (Index < UE_ARRAY_COUNT(TraySlots))
+			{
+				bTaken[Index] = true;
+				Entry.Slot = TraySlots[Index];
+			}
+			else
+			{
+				const FVector2D Spot(28.0, -54.0 + Overflow++ * 10.0);
+				Entry.Slot = { Spot, Spot, { 10.0, 10.0 } };
+			}
+		}
+		return Entries;
 	}
 
 	template <typename ActorType>
@@ -166,11 +214,11 @@ namespace
 	}
 
 	/** A shallow compartment for each part: a dark floor flush with the bench and a low rim. */
-	void BuildTray(const FSetBuilder& Set, int32 SlotCount)
+	void BuildTray(const FSetBuilder& Set, const TArray<FTrayEntry>& Entries)
 	{
-		for (int32 Index = 0; Index < SlotCount; ++Index)
+		for (const FTrayEntry& Entry : Entries)
 		{
-			const FTraySlot Slot = GetTraySlot(Index);
+			const FTraySlot& Slot = Entry.Slot;
 			const FVector2D Half = Slot.Size * 0.5;
 			Set.Box({ Slot.Center.X, Slot.Center.Y, -0.35 }, { Slot.Size.X, Slot.Size.Y, 0.9 }, TrayFloor, 0.75f);
 			for (const double Side : { -1.0, 1.0 })
@@ -251,42 +299,29 @@ namespace
 		return Camera;
 	}
 
-	/** One part per procedure step, minus the parts already in the level. */
-	void SpawnParts(UWorld& World, const UDataTable& PartTable, const FTransform& StationTransform)
+	/** The planned parts, minus the ones already in the level. */
+	void SpawnParts(UWorld& World, const UDataTable& PartTable, const TArray<FTrayEntry>& Entries,
+		const FTransform& StationTransform)
 	{
-		const UAssemblyProcedureSubsystem* Procedure = World.GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
-		if (!Procedure)
-		{
-			return;
-		}
-
 		TMap<FName, int32> Existing;
 		for (TActorIterator<AAssemblyPart> It(&World); It; ++It)
 		{
 			++Existing.FindOrAdd(It->GetPartId());
 		}
 
-		const TArray<FProcedureStepRow>& Steps = Procedure->GetSteps();
-		for (int32 Index = 0; Index < Steps.Num(); ++Index)
+		for (const FTrayEntry& Entry : Entries)
 		{
-			const FName PartId = Steps[Index].PartId;
-			if (int32* Count = Existing.Find(PartId); Count && *Count > 0)
+			if (int32* Count = Existing.Find(Entry.PartId); Count && *Count > 0)
 			{
 				--*Count;
 				continue;
 			}
-			if (!PartTable.GetRowMap().Contains(PartId))
-			{
-				UE_LOG(LogAssemblyTrainer, Error, TEXT("Part '%s' of step %d is not in %s."),
-					*PartId.ToString(), Steps[Index].StepIndex, *PartTable.GetName());
-				continue;
-			}
 
-			const FVector2D Slot = GetTraySlot(Index).Home;
-			const FTransform Transform(StationTransform.TransformPosition(FVector(Slot.X, Slot.Y, 0.0)));
+			const FVector2D Home = Entry.Slot.Home;
+			const FTransform Transform(StationTransform.TransformPosition(FVector(Home.X, Home.Y, 0.0)));
 			if (AAssemblyPart* Part = World.SpawnActorDeferred<AAssemblyPart>(AAssemblyPart::StaticClass(), Transform))
 			{
-				Part->SetPartRow(PartTable, PartId);
+				Part->SetPartRow(PartTable, Entry.PartId);
 				Part->FinishSpawning(Transform);
 			}
 		}
@@ -301,28 +336,29 @@ ACameraActor* AssemblySceneSetup::SpawnMissing(UWorld& World, const UDataTable* 
 		Station = World.SpawnActor<AAssemblyStation>(FVector(0.0, 0.0, BenchHeight), FRotator::ZeroRotator);
 	}
 	const FTransform StationTransform = Station->GetActorTransform();
+	const UAssemblyProcedureSubsystem* Procedure = World.GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
+	const TArray<FTrayEntry> Tray = Procedure && PartTable ? PlanTray(*Procedure, *PartTable) : TArray<FTrayEntry>();
 
 	// A level with its own geometry keeps it. The set is built for an unrotated station.
 	if (!FindFirst<AStaticMeshActor>(World))
 	{
 		const FSetBuilder Set{ World, StationTransform.GetLocation() };
 		BuildWorkshop(Set);
-		const UAssemblyProcedureSubsystem* Procedure = World.GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
-		BuildTray(Set, Procedure ? Procedure->GetStepCount() : 0);
+		BuildTray(Set, Tray);
 	}
 	SpawnLights(World);
 
 	if (PartTable)
 	{
-		SpawnParts(World, *PartTable, StationTransform);
+		SpawnParts(World, *PartTable, Tray, StationTransform);
 
 		if (!FindFirst<AComponentTray>(World))
 		{
 			// Deferred, so the tray has its PartIds when its BeginPlay adopts the parts.
-			if (AComponentTray* Tray = World.SpawnActorDeferred<AComponentTray>(AComponentTray::StaticClass(), FTransform::Identity))
+			if (AComponentTray* TrayActor = World.SpawnActorDeferred<AComponentTray>(AComponentTray::StaticClass(), FTransform::Identity))
 			{
-				Tray->SetPartIds(PartTable->GetRowNames());
-				Tray->FinishSpawning(FTransform::Identity);
+				TrayActor->SetPartIds(PartTable->GetRowNames());
+				TrayActor->FinishSpawning(FTransform::Identity);
 			}
 		}
 	}

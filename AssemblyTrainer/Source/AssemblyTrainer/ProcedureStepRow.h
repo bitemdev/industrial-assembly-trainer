@@ -20,6 +20,10 @@ struct FProcedureStepRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Procedure")
 	FName TargetSocketId;
 
+	/** Where the socket is: the base of the placed part, relative to the station. Rows sharing an id use the first. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Procedure", meta = (Units = "cm"))
+	FVector SocketLocation = FVector::ZeroVector;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Procedure", meta = (Units = "s"))
 	float MaxSeconds = 0.f;
 

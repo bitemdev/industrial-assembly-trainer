@@ -28,29 +28,44 @@ AAssemblyStation::AAssemblyStation()
 	Ghost->SetVisibility(false);
 	// Nanite cannot draw translucent materials.
 	Ghost->bForceDisableNanite = true;
-
-	// Base of each part in cm, from the slot table in roadmap.md (which lists the centres).
-	AddDefaultSocket(TEXT("socket_housing"), FVector(0.f, 0.f, 0.f));
-	AddDefaultSocket(TEXT("socket_shaft"), FVector(0.f, 0.f, 0.f));
-	AddDefaultSocket(TEXT("socket_gasket"), FVector(0.f, 0.f, 12.f));
-	AddDefaultSocket(TEXT("socket_cover"), FVector(0.f, 0.f, 13.f));
-	AddDefaultSocket(TEXT("socket_bolt_01"), FVector(12.f, 7.f, 15.f));
-	AddDefaultSocket(TEXT("socket_bolt_02"), FVector(-12.f, 7.f, 15.f));
-	AddDefaultSocket(TEXT("socket_bolt_03"), FVector(-12.f, -7.f, 15.f));
-	AddDefaultSocket(TEXT("socket_bolt_04"), FVector(12.f, -7.f, 15.f));
 }
 
-void AAssemblyStation::AddDefaultSocket(FName SocketId, const FVector& Location)
+void AAssemblyStation::AddProcedureSockets()
 {
-	UAssemblySocketComponent* Socket = CreateDefaultSubobject<UAssemblySocketComponent>(SocketId);
-	Socket->SetupAttachment(GetRootComponent());
-	Socket->SetRelativeLocation(Location);
-	Socket->SocketId = SocketId;
+	const UAssemblyProcedureSubsystem* Procedure = GetGameInstance()->GetSubsystem<UAssemblyProcedureSubsystem>();
+	if (!Procedure)
+	{
+		return;
+	}
+
+	TSet<FName> SocketIds;
+	TInlineComponentArray<UAssemblySocketComponent*> Sockets(this);
+	for (const UAssemblySocketComponent* Socket : Sockets)
+	{
+		SocketIds.Add(Socket->SocketId);
+	}
+
+	for (const FProcedureStepRow& Step : Procedure->GetSteps())
+	{
+		bool bAlreadyThere = false;
+		SocketIds.Add(Step.TargetSocketId, &bAlreadyThere);
+		if (bAlreadyThere)
+		{
+			continue;
+		}
+
+		UAssemblySocketComponent* Socket = NewObject<UAssemblySocketComponent>(this);
+		Socket->SocketId = Step.TargetSocketId;
+		Socket->SetupAttachment(GetRootComponent());
+		Socket->SetRelativeLocation(Step.SocketLocation);
+		Socket->RegisterComponent();
+	}
 }
 
 void AAssemblyStation::BeginPlay()
 {
 	Super::BeginPlay();
+	AddProcedureSockets();
 	GhostMaterial = AssemblyMaterials::MakeGlow(this, FColor(245, 166, 35), 0.25f, 0.6f);
 	PlaceOverlappingParts();
 }
